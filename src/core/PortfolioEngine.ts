@@ -262,7 +262,7 @@ export function buildPortfolioProjectMetrics(
   });
 }
 
-function resolvePortfolioProjectSpan(
+export function resolvePortfolioProjectSpan(
   project: ProjectRecord,
   tasks: readonly TaskRecord[],
   milestones: readonly MilestoneRecord[],

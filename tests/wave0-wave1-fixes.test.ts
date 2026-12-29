@@ -139,6 +139,7 @@ describe("Wave 0 & Wave 1: Critical fixes, safety, and i18n", () => {
           config: {
             enabled: true,
             consentGranted: true,
+            consentGrantedAt: "2027-01-01T00:00:00.000Z",
             permissions: ["read:items"],
             options: {},
           },

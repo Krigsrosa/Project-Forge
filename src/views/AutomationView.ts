@@ -147,7 +147,7 @@ export class AutomationView extends ItemView {
             await this.plugin.knowledgeAutomationService.getMeetingActionItems(
               project.id,
             );
-        } else if (this.activeTab === "suggestions") {
+        } else if (this.activeTab === "tasks") {
           taskSuggestions =
             await this.plugin.knowledgeAutomationService.getTaskSuggestions(
               project.id,
