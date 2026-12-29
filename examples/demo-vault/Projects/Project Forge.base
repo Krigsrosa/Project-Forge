@@ -35,7 +35,8 @@ views:
   - type: table
     name: "Active Projects"
     filters:
-      - 'note["status"] == "active"'
+      and:
+        - 'note["status"] == "active"'
     order:
       - file.name
       - note.status
