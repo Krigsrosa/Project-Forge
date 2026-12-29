@@ -709,28 +709,32 @@ export class GanttView extends ItemView {
     canvas: HTMLElement,
     layout: GanttLayout,
   ): void {
-    if (typeof document.createElementNS !== "function") {
+    const doc = this.contentEl.doc ?? document;
+    if (typeof doc.createElementNS !== "function") {
       return;
     }
 
-    const svg = document.createElementNS(SVG_NS, "svg");
+    const svg = doc.createElementNS(SVG_NS, "svg");
     svg.setAttribute("class", "project-forge-gantt-svg");
     svg.setAttribute("width", String(layout.timelineWidth));
     svg.setAttribute("height", String(layout.totalHeight));
     svg.setAttribute("aria-hidden", "true");
 
-    const defs = document.createElementNS(SVG_NS, "defs");
-    defs.appendChild(createArrowMarker("pf-arrow", "var(--text-muted)"));
+    const markerPrefix = `pf-gantt-${Math.random().toString(36).slice(2, 8)}`;
+    const arrowId = `${markerPrefix}-arrow`;
+    const conflictId = `${markerPrefix}-conflict`;
+    const criticalId = `${markerPrefix}-critical`;
+
+    const defs = doc.createElementNS(SVG_NS, "defs");
+    defs.appendChild(createArrowMarker(arrowId, "var(--text-muted)"));
+    defs.appendChild(createArrowMarker(conflictId, "var(--text-error)"));
     defs.appendChild(
-      createArrowMarker("pf-arrow-conflict", "var(--text-error)"),
-    );
-    defs.appendChild(
-      createArrowMarker("pf-arrow-critical", "var(--interactive-accent)"),
+      createArrowMarker(criticalId, "var(--interactive-accent)"),
     );
     svg.appendChild(defs);
 
     for (const edge of layout.dependencies) {
-      const path = document.createElementNS(SVG_NS, "path");
+      const path = doc.createElementNS(SVG_NS, "path");
       path.setAttribute("d", edge.svgPath);
       const isCritHighlight = this.highlightCriticalPath && edge.isCritical;
       const cls = edge.isConflict
@@ -742,10 +746,10 @@ export class GanttView extends ItemView {
       path.setAttribute(
         "marker-end",
         edge.isConflict
-          ? "url(#pf-arrow-conflict)"
+          ? `url(#${conflictId})`
           : isCritHighlight
-            ? "url(#pf-arrow-critical)"
-            : "url(#pf-arrow)",
+            ? `url(#${criticalId})`
+            : `url(#${arrowId})`,
       );
       svg.appendChild(path);
     }
@@ -855,7 +859,9 @@ export class GanttView extends ItemView {
     pxPerDay: number,
     mode: "move" | "resize-start" | "resize-end",
   ): void {
-    if (typeof window === "undefined") return;
+    const win = this.contentEl.win ?? (typeof window !== "undefined" ? window : null);
+    if (!win) return;
+    this.cleanupActiveDrag();
     startEvt.preventDefault();
 
     const startClientX = startEvt.clientX;
@@ -907,9 +913,9 @@ export class GanttView extends ItemView {
     };
 
     const cleanup = () => {
-      window.removeEventListener("pointermove", onPointerMove);
-      window.removeEventListener("pointerup", onPointerUp);
-      window.removeEventListener("pointercancel", onPointerCancel);
+      win.removeEventListener("pointermove", onPointerMove);
+      win.removeEventListener("pointerup", onPointerUp);
+      win.removeEventListener("pointercancel", onPointerCancel);
       barEl.removeClass("is-dragging");
       this.hideTooltip();
       this.activeDragCleanup = null;
@@ -955,9 +961,9 @@ export class GanttView extends ItemView {
     };
 
     this.activeDragCleanup = cleanup;
-    window.addEventListener("pointermove", onPointerMove);
-    window.addEventListener("pointerup", onPointerUp);
-    window.addEventListener("pointercancel", onPointerCancel);
+    win.addEventListener("pointermove", onPointerMove);
+    win.addEventListener("pointerup", onPointerUp);
+    win.addEventListener("pointercancel", onPointerCancel);
   }
 
   private renderMilestoneMarker(

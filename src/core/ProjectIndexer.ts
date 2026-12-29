@@ -75,6 +75,7 @@ export class ProjectIndexer {
   async rebuildIndex(): Promise<ProjectRecord[]> {
     const generation = ++this.rebuildGeneration;
     const files = this.repository.getMarkdownFiles();
+    const reverseLinksMap = this.repository.buildReverseLinksMap();
 
     const nextByPath = new Map<string, ProjectRecord>();
     const nextPathById = new Map<string, string>();
@@ -93,7 +94,12 @@ export class ProjectIndexer {
       if (generation !== this.rebuildGeneration) {
         return this.getAllProjects();
       }
-      const parsed = await this.parseFileForIndex(file);
+      const parsed = await this.parseFileForIndex(
+        file,
+        undefined,
+        undefined,
+        reverseLinksMap,
+      );
       if (!parsed) {
         continue;
       }
@@ -464,6 +470,7 @@ export class ProjectIndexer {
     file: TFile,
     overrideFrontmatter?: Record<string, unknown> | null,
     overrideContent?: string,
+    reverseLinksMap?: ReadonlyMap<string, readonly string[]>,
   ): Promise<{
     normalizedPath: string;
     frontmatter: Record<string, unknown>;
@@ -558,7 +565,10 @@ export class ProjectIndexer {
       upcoming: upcomingMilestones,
     };
 
-    const relatedNotePaths = this.repository.getRelatedNotePaths(file);
+    const relatedNotePaths = this.repository.getRelatedNotePaths(
+      file,
+      reverseLinksMap,
+    );
 
     const record = parseProjectFromFrontmatter(
       normalizedPath,

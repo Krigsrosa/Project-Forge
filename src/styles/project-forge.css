@@ -2965,3 +2965,125 @@
   overflow-wrap: anywhere;
   overflow-x: auto;
 }
+
+/* ==========================================================================
+   Wave 1: Mobile & Narrow-Pane Responsive Rules + New Shared Widgets
+   ========================================================================== */
+
+@media (max-width: 720px) {
+  .project-forge-gantt-split {
+    grid-template-columns: 150px 1fr;
+  }
+
+  .project-forge-portfolio-timeline-split {
+    grid-template-columns: 140px 1fr;
+  }
+
+  .project-forge-kanban-board {
+    flex-direction: column;
+    overflow-x: visible;
+  }
+
+  .project-forge-kanban-column {
+    min-width: 100%;
+    max-width: 100%;
+  }
+
+  .project-forge-calendar-grid {
+    overflow-x: auto;
+    min-width: 560px;
+  }
+
+  .project-forge-table-wrap,
+  .project-forge-wbs-table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .project-forge-toolbar,
+  .project-forge-filter-bar {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+}
+
+.is-mobile .project-forge-view,
+.is-phone .project-forge-view {
+  padding: 12px;
+}
+
+.is-mobile .project-forge-btn,
+.is-phone .project-forge-btn {
+  min-height: 36px;
+}
+
+/* Bulk Actions Floating Bar */
+.project-forge-bulk-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+  border-radius: var(--radius-m);
+  background: var(--background-secondary);
+  border: 1px solid var(--interactive-accent);
+}
+
+/* Code Block Embedded Widget */
+.project-forge-embed {
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-m);
+  padding: 12px 14px;
+  background: var(--background-secondary);
+  margin: 8px 0;
+}
+
+.project-forge-embed-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+
+/* Capacity Heatmap */
+.project-forge-heatmap-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-ui-small);
+}
+
+.project-forge-heatmap-table th,
+.project-forge-heatmap-table td {
+  border: 1px solid var(--background-modifier-border);
+  padding: 6px 8px;
+  text-align: center;
+}
+
+.project-forge-heatmap-cell.is-ok {
+  background: color-mix(in srgb, var(--color-green) 20%, transparent);
+}
+
+.project-forge-heatmap-cell.is-warn {
+  background: color-mix(in srgb, var(--color-orange) 28%, transparent);
+}
+
+.project-forge-heatmap-cell.is-overload {
+  background: color-mix(in srgb, var(--color-red) 35%, transparent);
+  font-weight: 600;
+}
+
+/* Risk Matrix SVG & Burndown Chart */
+.project-forge-svg-chart {
+  width: 100%;
+  max-width: 680px;
+  height: auto;
+  display: block;
+}
+
+.project-forge-timer-active {
+  color: var(--interactive-accent);
+  font-weight: 600;
+}

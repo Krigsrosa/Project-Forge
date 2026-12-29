@@ -349,7 +349,10 @@ export class KanbanView extends ItemView {
       colEl.addClass("is-drag-over");
     });
 
-    colEl.addEventListener("dragleave", () => {
+    colEl.addEventListener("dragleave", (evt: DragEvent) => {
+      if (evt.relatedTarget && colEl.contains(evt.relatedTarget as Node)) {
+        return;
+      }
       colEl.removeClass("is-drag-over");
     });
 

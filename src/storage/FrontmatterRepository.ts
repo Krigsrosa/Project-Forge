@@ -64,29 +64,83 @@ export class FrontmatterRepository {
   }
 
   /**
-   * Resolves both outgoing links from `file` and incoming backlinks pointing to
-   * `file` using Obsidian's `MetadataCache.resolvedLinks`.
+   * Builds a single-pass reverse backlink index (`targetPath -> sourcePaths`)
+   * so full-vault indexing runs in O(M) instead of O(P * M).
    */
-  getRelatedNotePaths(file: TFile): string[] {
-    const related = new Set<string>();
+  buildReverseLinksMap(): Map<string, string[]> {
+    const reverse = new Map<string, string[]>();
     const resolvedLinks = this.app.metadataCache.resolvedLinks;
+    for (const [sourcePath, targets] of Object.entries(resolvedLinks)) {
+      if (!targets) continue;
+      for (const targetPath of Object.keys(targets)) {
+        if (sourcePath === targetPath) continue;
+        let list = reverse.get(targetPath);
+        if (!list) {
+          list = [];
+          reverse.set(targetPath, list);
+        }
+        list.push(sourcePath);
+      }
+    }
+    return reverse;
+  }
+
+  /**
+   * Resolves outgoing links and incoming backlinks separately for `file`.
+   */
+  getOutgoingAndBacklinkPaths(
+    file: TFile,
+    reverseLinksMap?: ReadonlyMap<string, readonly string[]>,
+  ): { outgoing: string[]; backlinks: string[] } {
+    const resolvedLinks = this.app.metadataCache.resolvedLinks;
+    const outgoingSet = new Set<string>();
+    const backlinkSet = new Set<string>();
 
     const outgoing = resolvedLinks[file.path];
     if (outgoing) {
       for (const targetPath of Object.keys(outgoing)) {
         if (targetPath !== file.path) {
-          related.add(targetPath);
+          outgoingSet.add(targetPath);
         }
       }
     }
 
-    for (const [sourcePath, targets] of Object.entries(resolvedLinks)) {
-      if (sourcePath !== file.path && targets && file.path in targets) {
-        related.add(sourcePath);
+    if (reverseLinksMap) {
+      const incoming = reverseLinksMap.get(file.path) ?? [];
+      for (const sourcePath of incoming) {
+        if (sourcePath !== file.path) {
+          backlinkSet.add(sourcePath);
+        }
+      }
+    } else {
+      for (const [sourcePath, targets] of Object.entries(resolvedLinks)) {
+        if (sourcePath !== file.path && targets && file.path in targets) {
+          backlinkSet.add(sourcePath);
+        }
       }
     }
 
-    return [...related].sort((a, b) => a.localeCompare(b));
+    return {
+      outgoing: [...outgoingSet].sort((a, b) => a.localeCompare(b)),
+      backlinks: [...backlinkSet].sort((a, b) => a.localeCompare(b)),
+    };
+  }
+
+  /**
+   * Resolves both outgoing links from `file` and incoming backlinks pointing to
+   * `file` using Obsidian's `MetadataCache.resolvedLinks`.
+   */
+  getRelatedNotePaths(
+    file: TFile,
+    reverseLinksMap?: ReadonlyMap<string, readonly string[]>,
+  ): string[] {
+    const { outgoing, backlinks } = this.getOutgoingAndBacklinkPaths(
+      file,
+      reverseLinksMap,
+    );
+    return [...new Set([...outgoing, ...backlinks])].sort((a, b) =>
+      a.localeCompare(b),
+    );
   }
 
   /**

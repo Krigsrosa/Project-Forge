@@ -104,6 +104,7 @@ export class AutomationView extends ItemView {
   }
 
   async onClose(): Promise<void> {
+    this.renderSequence += 1;
     for (const unsub of this.unsubscribeEvents) {
       unsub();
     }
@@ -139,19 +140,36 @@ export class AutomationView extends ItemView {
 
     if (enabled && project) {
       this.selectedProjectId = project.id;
-      [meetingActions, taskSuggestions, relationships] = await Promise.all([
-        this.plugin.knowledgeAutomationService.getMeetingActionItems(
-          project.id,
-        ),
-        this.plugin.knowledgeAutomationService.getTaskSuggestions(project.id),
-        this.plugin.knowledgeAutomationService.getRelationshipSuggestions(
-          project.id,
-        ),
-      ]);
-      statusSummary =
-        this.plugin.knowledgeAutomationService.generateStatusSummary(
-          project.id,
+      try {
+        // Compute only what is needed for the active tab (plus lightweight summary)
+        if (this.activeTab === "actions") {
+          meetingActions =
+            await this.plugin.knowledgeAutomationService.getMeetingActionItems(
+              project.id,
+            );
+        } else if (this.activeTab === "suggestions") {
+          taskSuggestions =
+            await this.plugin.knowledgeAutomationService.getTaskSuggestions(
+              project.id,
+            );
+        } else if (this.activeTab === "relationships") {
+          relationships =
+            await this.plugin.knowledgeAutomationService.getRelationshipSuggestions(
+              project.id,
+            );
+        }
+        statusSummary =
+          this.plugin.knowledgeAutomationService.generateStatusSummary(
+            project.id,
+          );
+      } catch (err) {
+        if (seq !== this.renderSequence) return;
+        new Notice(
+          err instanceof Error
+            ? err.message
+            : "Failed to run knowledge automation analysis.",
         );
+      }
     }
 
     if (seq !== this.renderSequence) return;

@@ -21,6 +21,8 @@ export class LinkNoteModal extends Modal {
   private stampTargetMetadata = false;
   private searchQuery = "";
   private resultsEl: HTMLElement | null = null;
+  private searchSequence = 0;
+  private isOpen = false;
 
   constructor(
     app: App,
@@ -108,22 +110,31 @@ export class LinkNoteModal extends Modal {
       attr: { role: "list" },
     });
 
+    this.isOpen = true;
     void this.renderCandidates();
   }
 
   onClose(): void {
+    this.isOpen = false;
+    this.searchSequence += 1;
     this.contentEl.empty();
   }
 
   private async renderCandidates(): Promise<void> {
     const listEl = this.resultsEl;
     if (!listEl || !this.projectId) return;
-    listEl.empty();
+    const seq = ++this.searchSequence;
 
     const candidates = await this.plugin.knowledgeService.searchLinkableNotes(
       this.projectId,
       this.searchQuery,
     );
+
+    if (!this.isOpen || seq !== this.searchSequence) {
+      return;
+    }
+
+    listEl.empty();
 
     if (candidates.length === 0) {
       listEl.createDiv({

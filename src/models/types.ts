@@ -171,6 +171,15 @@ export interface ProjectForgeSettings {
   automationFeatures: KnowledgeAutomationFeatures;
   automationSummaryWindowDays: number;
   openViewOnStartup: boolean;
+  language: "auto" | "en" | "pt-BR" | "es";
+  obsidianTasksCompat: boolean;
+  dailyNotesFolder: string;
+  workingDays: number[];
+  holidays: string[];
+  weeklyCapacityHours: number;
+  kanbanAgingDays: number;
+  defaultCurrency: string;
+  pomodoroFocusMinutes: number;
 }
 
 /**

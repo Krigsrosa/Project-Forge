@@ -391,10 +391,11 @@ export function buildTimelineTicks(
   scale: GanttScale,
   pxPerDay: number,
 ): GanttTimelineTick[] {
+  const safeTotalDays = Math.min(1825, Math.max(1, totalDays));
   const ticks: GanttTimelineTick[] = [];
 
   if (scale === "day") {
-    for (let i = 0; i < totalDays; i++) {
+    for (let i = 0; i < safeTotalDays; i++) {
       const date = addIsoDays(rangeStart, i);
       const parts = parseIsoDate(date)!;
       const dow = getIsoDayOfWeek(date);
@@ -754,6 +755,11 @@ export function computeGanttLayout(
       const toX = toRow.x;
       const toY = Math.round(toRow.y + toRow.height / 2);
 
+      const isZeroSlackEdge =
+        fromRow.isCritical &&
+        toRow.isCritical &&
+        diffIsoDays(fromRow.endDate, toRow.startDate) <= 1;
+
       dependencies.push({
         fromTaskId: fromRow.task.id,
         toTaskId: toRow.task.id,
@@ -763,7 +769,7 @@ export function computeGanttLayout(
         toY,
         svgPath: buildDependencyPath(fromX, fromY, toX, toY),
         isConflict,
-        isCritical: fromRow.isCritical && toRow.isCritical,
+        isCritical: isZeroSlackEdge,
       });
     }
   }

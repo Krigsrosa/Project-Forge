@@ -123,6 +123,7 @@ export class KnowledgeView extends ItemView {
   }
 
   async onClose(): Promise<void> {
+    this.renderSequence += 1;
     for (const unsub of this.unsubscribeEvents) {
       unsub();
     }
@@ -157,15 +158,24 @@ export class KnowledgeView extends ItemView {
 
     if (project) {
       this.selectedProjectId = project.id;
-      relatedNotes = await this.plugin.knowledgeService.getRelatedNotes(
-        project.id,
-      );
-      decisions = this.plugin.knowledgeService.getDecisions(project.id);
-      labTests = this.plugin.knowledgeService.getLabTests(project.id);
-      timeline = await this.plugin.knowledgeService.getKnowledgeTimeline(
-        project.id,
-        this.enabledTimelineKinds,
-      );
+      try {
+        relatedNotes = await this.plugin.knowledgeService.getRelatedNotes(
+          project.id,
+        );
+        decisions = this.plugin.knowledgeService.getDecisions(project.id);
+        labTests = this.plugin.knowledgeService.getLabTests(project.id);
+        timeline = await this.plugin.knowledgeService.getKnowledgeTimeline(
+          project.id,
+          this.enabledTimelineKinds,
+        );
+      } catch (err) {
+        if (seq !== this.renderSequence) return;
+        new Notice(
+          err instanceof Error
+            ? err.message
+            : "Failed to load project knowledge data.",
+        );
+      }
     }
 
     // Drop stale async render if a newer render started

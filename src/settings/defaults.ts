@@ -112,6 +112,15 @@ export function createDefaultSettings(): ProjectForgeSettings {
       relationshipSuggestions: true,
     },
     automationSummaryWindowDays: DEFAULT_AUTOMATION_SUMMARY_WINDOW_DAYS,
+    language: "auto",
+    obsidianTasksCompat: false,
+    dailyNotesFolder: "",
+    workingDays: [1, 2, 3, 4, 5],
+    holidays: [],
+    weeklyCapacityHours: 40,
+    kanbanAgingDays: 7,
+    defaultCurrency: "USD",
+    pomodoroFocusMinutes: 25,
   };
 }
 
@@ -811,6 +820,68 @@ export function normalizeSettings(raw: unknown): ProjectForgeSettings {
       ? migrated.settingsVersion
       : SETTINGS_SCHEMA_VERSION;
 
+  const language: ProjectForgeSettings["language"] =
+    migrated.language === "en" ||
+    migrated.language === "pt-BR" ||
+    migrated.language === "es"
+      ? migrated.language
+      : "auto";
+
+  const obsidianTasksCompat =
+    typeof migrated.obsidianTasksCompat === "boolean"
+      ? migrated.obsidianTasksCompat
+      : defaults.obsidianTasksCompat;
+
+  const dailyNotesFolder =
+    typeof migrated.dailyNotesFolder === "string"
+      ? normalizeFolderPath(migrated.dailyNotesFolder)
+      : defaults.dailyNotesFolder;
+
+  const rawWorkingDays = Array.isArray(migrated.workingDays)
+    ? migrated.workingDays.filter(
+        (d): d is number =>
+          typeof d === "number" && Number.isInteger(d) && d >= 0 && d <= 6,
+      )
+    : [];
+  const workingDays =
+    rawWorkingDays.length > 0
+      ? [...new Set(rawWorkingDays)].sort((a, b) => a - b)
+      : [...defaults.workingDays];
+
+  const holidays = normalizeStringArray(migrated.holidays, (h) => h.trim()).filter(
+    (h) => /^\d{4}-\d{2}-\d{2}$/.test(h),
+  );
+
+  const weeklyCapacityHours =
+    typeof migrated.weeklyCapacityHours === "number" &&
+    Number.isFinite(migrated.weeklyCapacityHours) &&
+    migrated.weeklyCapacityHours >= 1 &&
+    migrated.weeklyCapacityHours <= 168
+      ? migrated.weeklyCapacityHours
+      : defaults.weeklyCapacityHours;
+
+  const kanbanAgingDays =
+    typeof migrated.kanbanAgingDays === "number" &&
+    Number.isInteger(migrated.kanbanAgingDays) &&
+    migrated.kanbanAgingDays >= 1 &&
+    migrated.kanbanAgingDays <= 365
+      ? migrated.kanbanAgingDays
+      : defaults.kanbanAgingDays;
+
+  const defaultCurrency =
+    typeof migrated.defaultCurrency === "string" &&
+    migrated.defaultCurrency.trim().length > 0
+      ? migrated.defaultCurrency.trim().slice(0, 8)
+      : defaults.defaultCurrency;
+
+  const pomodoroFocusMinutes =
+    typeof migrated.pomodoroFocusMinutes === "number" &&
+    Number.isInteger(migrated.pomodoroFocusMinutes) &&
+    migrated.pomodoroFocusMinutes >= 5 &&
+    migrated.pomodoroFocusMinutes <= 180
+      ? migrated.pomodoroFocusMinutes
+      : defaults.pomodoroFocusMinutes;
+
   return {
     settingsVersion,
     managedFolders,
@@ -841,5 +912,14 @@ export function normalizeSettings(raw: unknown): ProjectForgeSettings {
     knowledgeAutomationEnabled,
     automationFeatures,
     automationSummaryWindowDays,
+    language,
+    obsidianTasksCompat,
+    dailyNotesFolder,
+    workingDays,
+    holidays,
+    weeklyCapacityHours,
+    kanbanAgingDays,
+    defaultCurrency,
+    pomodoroFocusMinutes,
   };
 }

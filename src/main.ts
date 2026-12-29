@@ -22,6 +22,7 @@ import type {
   RiskRecord,
   TaskRecord,
 } from "./models/types";
+import { setActiveLocale } from "./i18n";
 import { createDefaultSettings, normalizeSettings } from "./settings/defaults";
 import { ProjectForgeSettingTab } from "./settings/SettingsTab";
 import { FrontmatterRepository } from "./storage/FrontmatterRepository";
@@ -496,10 +497,12 @@ export default class ProjectForgePlugin extends Plugin {
   async loadSettings(): Promise<void> {
     const rawData: unknown = await this.loadData();
     this.settings = normalizeSettings(rawData);
+    setActiveLocale(this.settings.language);
   }
 
   async saveSettings(rebuildIndex = false): Promise<void> {
     this.settings = normalizeSettings(this.settings);
+    setActiveLocale(this.settings.language);
     await this.saveData(this.settings);
     if (rebuildIndex && this.projectIndexer) {
       await this.projectIndexer.rebuildIndex();

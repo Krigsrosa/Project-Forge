@@ -259,18 +259,34 @@ export function removeRelatedNoteFromMarkdown(
   const lines = content.split(/\r?\n/);
   const existing = parseRelatedNoteLinksFromMarkdown(content);
 
-  const match = existing.find((item) => {
-    const itemNorm = normalizeLinkKey(item.linkTarget);
-    const itemBase = itemNorm.split("/").pop() ?? itemNorm;
-    const targetBase = normalizedTarget.split("/").pop() ?? normalizedTarget;
-    return itemNorm === normalizedTarget || itemBase === targetBase;
-  });
+  const exactMatch = existing.find(
+    (item) => normalizeLinkKey(item.linkTarget) === normalizedTarget,
+  );
+  const match =
+    exactMatch ??
+    existing.find((item) => {
+      const itemNorm = normalizeLinkKey(item.linkTarget);
+      const itemBase = itemNorm.split("/").pop() ?? itemNorm;
+      const targetBase = normalizedTarget.split("/").pop() ?? normalizedTarget;
+      return itemBase === targetBase;
+    });
 
   if (!match) {
     return { content, removed: false };
   }
 
-  lines.splice(match.lineIndex, 1);
+  const line = lines[match.lineIndex] ?? "";
+  const allLinksOnLine = [...line.matchAll(/\[\[([^\]]+)\]\]/g)];
+  if (allLinksOnLine.length > 1) {
+    const escaped = match.linkTarget.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const updatedLine = line
+      .replace(new RegExp(`\\[\\[${escaped}(?:\\|[^\\]]+)?\\]\\]`, "i"), "")
+      .replace(/\s{2,}/g, " ")
+      .trimEnd();
+    lines[match.lineIndex] = updatedLine;
+  } else {
+    lines.splice(match.lineIndex, 1);
+  }
   return { content: lines.join(newline), removed: true };
 }
 

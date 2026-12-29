@@ -152,13 +152,17 @@ export class KnowledgeService {
     }
 
     // 2. Outgoing links & incoming backlinks via Obsidian MetadataCache
-    const resolvedLinks = this.fmRepo.getRelatedNotePaths(projectFile);
-    for (const path of resolvedLinks) {
+    const { outgoing, backlinks } =
+      this.fmRepo.getOutgoingAndBacklinkPaths(projectFile);
+    for (const path of outgoing) {
       const file = this.fmRepo.getFileByPath(path);
       if (!file) continue;
-      // Distinguish backlink vs outgoing cleanly (mark as backlink if not manual)
-      const isAlreadyManual = entryByPath.get(file.path)?.sources.has("manual");
-      registerCandidate(file, isAlreadyManual ? "outgoing" : "backlink");
+      registerCandidate(file, "outgoing");
+    }
+    for (const path of backlinks) {
+      const file = this.fmRepo.getFileByPath(path);
+      if (!file) continue;
+      registerCandidate(file, "backlink");
     }
 
     // 3. Automatic detection through YAML metadata (`project_id` / `project`)
