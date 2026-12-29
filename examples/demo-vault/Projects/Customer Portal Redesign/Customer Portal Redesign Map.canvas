@@ -1,0 +1,115 @@
+{
+  "nodes": [
+    {
+      "id": "pf-node-project",
+      "type": "file",
+      "file": "Projects/Customer Portal Redesign/Customer Portal Redesign.md",
+      "x": 0,
+      "y": 0,
+      "width": 340,
+      "height": 220,
+      "color": "5"
+    },
+    {
+      "id": "pf-node-ms-0",
+      "type": "text",
+      "text": "### ◆ Core Portal MVP Feature Complete\nStatus: **in-progress**\nDate: `2027-01-31`",
+      "x": 440,
+      "y": -60,
+      "width": 280,
+      "height": 115,
+      "color": "3"
+    },
+    {
+      "id": "pf-node-ms-1",
+      "type": "text",
+      "text": "### ◆ General Availability Release\nStatus: **planned**\nDate: `2027-03-31`",
+      "x": 440,
+      "y": 90,
+      "width": 280,
+      "height": 115,
+      "color": "3"
+    },
+    {
+      "id": "pf-node-task-0",
+      "type": "text",
+      "text": "**Build real-time shipment tracking API**\nStatus: `in-progress` · Priority: `high`\nDates: 2026-12-20 → 2027-01-18",
+      "x": 800,
+      "y": -60,
+      "width": 290,
+      "height": 110,
+      "color": "1"
+    },
+    {
+      "id": "pf-node-task-1",
+      "type": "text",
+      "text": "**Integrate ERP webhook status updates**\nStatus: `blocked` · Priority: `critical`\nDates: 2027-01-05 → 2027-01-28",
+      "x": 800,
+      "y": 90,
+      "width": 290,
+      "height": 110,
+      "color": "1"
+    },
+    {
+      "id": "pf-node-risk-0",
+      "type": "text",
+      "text": "### ⚠ Risk (high/critical)\nLegacy ERP sandbox downtime delaying webhook testing\n\n_Mitigation:_ Stand up deterministic mock webhook replay server in staging.",
+      "x": -420,
+      "y": 0,
+      "width": 310,
+      "height": 135,
+      "color": "1"
+    },
+    {
+      "id": "pf-node-rel-0",
+      "type": "file",
+      "file": "Projects/Customer Portal Redesign/analysis/Checkout Funnel Analysis.md",
+      "x": 0,
+      "y": -320,
+      "width": 280,
+      "height": 160
+    }
+  ],
+  "edges": [
+    {
+      "id": "pf-edge-1",
+      "fromNode": "pf-node-project",
+      "fromSide": "right",
+      "toNode": "pf-node-ms-0",
+      "toSide": "left",
+      "label": "milestone"
+    },
+    {
+      "id": "pf-edge-2",
+      "fromNode": "pf-node-project",
+      "fromSide": "right",
+      "toNode": "pf-node-ms-1",
+      "toSide": "left",
+      "label": "milestone"
+    },
+    {
+      "id": "pf-edge-3",
+      "fromNode": "pf-node-task-0",
+      "fromSide": "bottom",
+      "toNode": "pf-node-task-1",
+      "toSide": "top",
+      "label": "depends"
+    },
+    {
+      "id": "pf-edge-4",
+      "fromNode": "pf-node-project",
+      "fromSide": "left",
+      "toNode": "pf-node-risk-0",
+      "toSide": "right",
+      "label": "risk"
+    },
+    {
+      "id": "pf-edge-5",
+      "fromNode": "pf-node-project",
+      "fromSide": "top",
+      "toNode": "pf-node-rel-0",
+      "toSide": "bottom",
+      "label": "related"
+    }
+  ]
+}

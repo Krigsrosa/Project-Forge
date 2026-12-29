@@ -1,7 +1,7 @@
 ---
 type: project
-id: pf-alloy001
-name: Next-Gen Alloy Qualification
+project_forge_id: pf-alloy001
+project_name: Next-Gen Alloy Qualification
 description: Develop, lab-validate, and qualify a high-strength corrosion-resistant alloy for automotive structural components.
 category: R&D
 status: active
@@ -9,6 +9,8 @@ priority: high
 start_date: 2026-11-01
 end_date: 2027-04-30
 owner: Ana Silva
+budget: 140000
+currency: USD
 tags:
   - project
   - metallurgy
@@ -21,15 +23,16 @@ tags:
 
 ## Tasks
 
-- [x] Finalize target chemical composition window [id:: pft-al010001] [status:: done] [priority:: high] [start:: 2026-11-01] [due:: 2026-11-20] [completed:: 2026-11-18] [progress:: 100] [owner:: Ana Silva] [est_hours:: 24] [actual_hours:: 22] [baseline_start:: 2026-11-01] [baseline_due:: 2026-11-20]
-- [x] Cast pilot ingots for Batch A and Batch B [id:: pft-al010002] [status:: done] [priority:: high] [start:: 2026-11-21] [due:: 2026-12-05] [completed:: 2026-12-04] [progress:: 100] [owner:: Carlos Mendes] [depends:: pft-al010001] [est_hours:: 32] [actual_hours:: 34]
-- [x] Prepare metallography and tensile test specimens [id:: pft-al010003] [status:: done] [priority:: medium] [start:: 2026-12-06] [due:: 2026-12-18] [completed:: 2026-12-17] [progress:: 100] [owner:: Lab Team] [depends:: pft-al010002] [est_hours:: 16] [actual_hours:: 16]
-- [ ] Run ASTM E8 tensile and yield evaluation [id:: pft-al010004] [status:: in-progress] [category:: lab] [priority:: high] [start:: 2026-12-19] [due:: 2027-01-12] [progress:: 65] [owner:: Lab Team] [depends:: pft-al010003] [parent:: pft-al010003] [est_hours:: 20] [actual_hours:: 13]
-- [ ] Execute salt-spray corrosion cycle (500h) [id:: pft-al010005] [status:: in-progress] [category:: lab] [priority:: critical] [start:: 2026-12-20] [due:: 2027-01-25] [progress:: 40] [owner:: Lab Team] [depends:: pft-al010003] [est_hours:: 40] [actual_hours:: 16]
-- [ ] Review simulation vs laboratory correlation [id:: pft-al010006] [status:: todo] [category:: analysis] [priority:: high] [start:: 2027-01-26] [due:: 2027-02-10] [progress:: 0] [owner:: Ana Silva] [depends:: pft-al010004, pft-al010005] [est_hours:: 16]
-- [ ] Schedule industrial hot-rolling mill slot [id:: pft-al010007] [status:: blocked] [priority:: high] [start:: 2027-02-11] [due:: 2027-03-01] [progress:: 10] [owner:: Carlos Mendes] [depends:: pft-al010006] [est_hours:: 12]
-- [ ] Execute industrial rolling trial & coil sampling [id:: pft-al010008] [status:: todo] [priority:: critical] [start:: 2027-03-02] [due:: 2027-03-25] [progress:: 0] [owner:: Carlos Mendes] [depends:: pft-al010007] [est_hours:: 48]
-- [ ] Compile OEM PPAP qualification dossier [id:: pft-al010009] [status:: todo] [priority:: high] [start:: 2027-03-26] [due:: 2027-04-28] [progress:: 0] [owner:: Ana Silva] [depends:: pft-al010008] [est_hours:: 30]
+- [x] Finalize target chemical composition window [id:: pft-al010001] [status:: done] [priority:: high] [start:: 2026-11-01] [started:: 2026-11-02] [due:: 2026-11-20] [completed:: 2026-11-18] [progress:: 100] [owner:: Ana Silva] [est:: 24] [actual:: 22] [bstart:: 2026-11-01] [bdue:: 2026-11-20] [cost:: 12000] [actual_cost:: 11200]
+- [x] Cast pilot ingots for Batch A and Batch B [id:: pft-al010002] [status:: done] [priority:: high] [start:: 2026-11-21] [started:: 2026-11-22] [due:: 2026-12-05] [completed:: 2026-12-04] [progress:: 100] [owner:: Carlos Mendes] [depends:: pft-al010001] [est:: 32] [actual:: 34] [cost:: 28000] [actual_cost:: 29500]
+- [x] Prepare metallography and tensile test specimens [id:: pft-al010003] [status:: done] [priority:: medium] [start:: 2026-12-06] [started:: 2026-12-07] [due:: 2026-12-18] [completed:: 2026-12-17] [progress:: 100] [owner:: Lab Team] [depends:: pft-al010002] [est:: 16] [actual:: 16] [cost:: 8000] [actual_cost:: 8000]
+- [ ] Run ASTM E8 tensile and yield evaluation [id:: pft-al010004] [status:: in-progress] [category:: lab] [priority:: high] [start:: 2026-12-19] [started:: 2026-12-19] [due:: 2027-01-12] [progress:: 65] [owner:: Lab Team] [depends:: pft-al010003] [parent:: pft-al010003] [est:: 20] [actual:: 13] [cost:: 15000] [actual_cost:: 9800]
+- [ ] Execute salt-spray corrosion cycle (500h) [id:: pft-al010005] [status:: in-progress] [category:: lab] [priority:: critical] [start:: 2026-12-20] [started:: 2026-12-20] [due:: 2027-01-25] [progress:: 40] [owner:: Lab Team] [depends:: pft-al010003] [est:: 40] [actual:: 16] [cost:: 18000] [actual_cost:: 7200]
+- [ ] Biweekly chamber calibration & specimen check [id:: pft-al010010] [status:: todo] [category:: lab] [priority:: medium] [start:: 2026-12-29] [due:: 2026-12-29] [owner:: Lab Team] [est:: 4] [repeat:: every 2 weeks]
+- [ ] Review simulation vs laboratory correlation [id:: pft-al010006] [status:: todo] [category:: analysis] [priority:: high] [start:: 2027-01-26] [due:: 2027-02-10] [progress:: 0] [owner:: Ana Silva] [depends:: pft-al010004, pft-al010005] [est:: 16] [cost:: 9000]
+- [ ] Schedule industrial hot-rolling mill slot [id:: pft-al010007] [status:: blocked] [priority:: high] [start:: 2027-02-11] [due:: 2027-03-01] [progress:: 10] [owner:: Carlos Mendes] [depends:: pft-al010006] [est:: 12] [cost:: 5000]
+- [ ] Execute industrial rolling trial & coil sampling [id:: pft-al010008] [status:: todo] [priority:: critical] [start:: 2027-03-02] [due:: 2027-03-25] [progress:: 0] [owner:: Carlos Mendes] [depends:: pft-al010007] [est:: 48] [cost:: 32000]
+- [ ] Compile OEM PPAP qualification dossier [id:: pft-al010009] [status:: todo] [priority:: high] [start:: 2027-03-26] [due:: 2027-04-28] [progress:: 0] [owner:: Ana Silva] [depends:: pft-al010008] [est:: 30] [cost:: 13000]
 
 ## Milestones
 
