@@ -73,7 +73,7 @@
 
   <!-- Subtitle -->
   <text x="640" y="482" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="28" font-weight="400" fill="#94A3B8">
-    Offline-first, Markdown-native project management for Obsidian
+    Project management plugin for Obsidian.
   </text>
 
   <!-- Feature Pill Row -->
