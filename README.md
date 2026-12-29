@@ -22,7 +22,7 @@ Project Forge bridges structured project management (projects, tasks, milestones
 - **Offline-first**: All core capabilities operate completely offline with zero telemetry.
 - **Single source of truth**: UI edits update Markdown; direct Markdown edits update the UI reactively without duplicate databases.
 
-## Current Capabilities (Phases 0–8)
+## Current Capabilities
 
 ### Project Management Core
 
