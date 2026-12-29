@@ -1,0 +1,2967 @@
+/* Project Forge — Native Obsidian Stylesheet
+ * Uses Obsidian CSS variables exclusively for full light/dark and community
+ * theme compatibility.
+ */
+
+.project-forge-view {
+  padding: 20px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 100%;
+  max-width: 100%;
+  min-height: 100%;
+  box-sizing: border-box;
+  color: var(--text-normal);
+  background-color: var(--background-primary);
+}
+
+.project-forge-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.project-forge-title-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.project-forge-header-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-m, 8px);
+  background-color: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
+  color: var(--interactive-accent);
+  flex-shrink: 0;
+}
+
+.project-forge-title {
+  margin: 0;
+  font-size: var(--font-ui-larger, 1.3rem);
+  font-weight: var(--font-semibold, 600);
+  color: var(--text-normal);
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.project-forge-subtitle {
+  margin: 4px 0 0;
+  font-size: var(--font-ui-small, 0.875rem);
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.project-forge-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: var(--radius-s, 6px);
+  font-size: var(--font-ui-smaller, 0.75rem);
+  font-family: var(--font-monospace);
+  color: var(--text-muted);
+  background-color: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
+  white-space: nowrap;
+  line-height: 1.4;
+}
+
+.project-forge-badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin-top: 6px;
+  min-width: 0;
+}
+
+.project-forge-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: var(--font-ui-smaller, 0.75rem);
+  font-weight: var(--font-medium, 500);
+  background-color: var(--background-primary-alt);
+  color: var(--text-normal);
+  border: 1px solid var(--background-modifier-border);
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.project-forge-task-cat-task {
+  background-color: var(--background-primary-alt);
+  color: var(--text-muted);
+  border-color: var(--background-modifier-border);
+  text-transform: capitalize;
+}
+
+.project-forge-task-cat-lab {
+  background-color: rgba(139, 92, 246, 0.14);
+  color: var(--color-purple, #8b5cf6);
+  border-color: var(--color-purple, #8b5cf6);
+  text-transform: capitalize;
+}
+
+.project-forge-task-cat-analysis {
+  background-color: rgba(14, 165, 233, 0.14);
+  color: var(--color-cyan, #0ea5e9);
+  border-color: var(--color-cyan, #0ea5e9);
+  text-transform: capitalize;
+}
+
+.project-forge-status-active {
+  border-color: var(--interactive-accent);
+  color: var(--text-accent);
+}
+
+.project-forge-status-completed {
+  border-color: var(--color-green, var(--interactive-accent));
+  color: var(--color-green, var(--text-normal));
+}
+
+.project-forge-status-on-hold {
+  border-color: var(--color-yellow, var(--background-modifier-border));
+  color: var(--color-yellow, var(--text-muted));
+}
+
+.project-forge-priority-high,
+.project-forge-priority-critical {
+  border-color: var(--color-red, var(--text-error));
+  color: var(--color-red, var(--text-error));
+}
+
+.project-forge-card {
+  padding: 16px 18px;
+  border-radius: var(--radius-m, 10px);
+  background-color: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+.project-forge-section-title {
+  margin: 0 0 10px;
+  font-size: var(--font-ui-medium, 1rem);
+  font-weight: var(--font-semibold, 600);
+  color: var(--text-normal);
+  line-height: 1.3;
+}
+
+.project-forge-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--size-4-3, 12px);
+}
+
+.project-forge-stat-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--size-4-4, 16px);
+}
+
+.project-forge-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.project-forge-stat-value {
+  font-size: 1.35rem;
+  font-weight: var(--font-semibold, 600);
+  color: var(--text-normal);
+  line-height: 1.1;
+}
+
+.project-forge-stat-label {
+  font-size: var(--font-ui-smaller, 0.75rem);
+  color: var(--text-muted);
+}
+
+.project-forge-action-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--size-2-2, 8px);
+  margin-top: var(--size-4-3, 12px);
+}
+
+.project-forge-dashboard-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--size-4-3, 12px);
+}
+
+.project-forge-switcher {
+  display: flex;
+  align-items: center;
+  gap: var(--size-2-2, 8px);
+}
+
+.project-forge-dashboard-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--size-2-2, 8px);
+}
+
+.project-forge-progress-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--size-2-2, 8px);
+  margin-bottom: var(--size-2-2, 8px);
+}
+
+.project-forge-progress-header .project-forge-section-title {
+  margin-bottom: 0;
+}
+
+.project-forge-progress-track {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background-color: var(--background-modifier-border);
+  overflow: hidden;
+}
+
+.project-forge-progress-track-lg {
+  height: 10px;
+}
+
+.project-forge-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background-color: var(--interactive-accent);
+  transition: width 150ms ease;
+}
+
+.project-forge-progress-compact {
+  display: flex;
+  align-items: center;
+  gap: var(--size-2-2, 8px);
+  margin-top: var(--size-2-2, 6px);
+}
+
+.project-forge-progress-label {
+  font-size: var(--font-ui-smaller, 0.75rem);
+  font-family: var(--font-monospace);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.project-forge-meta-grid {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-2-2, 8px);
+}
+
+.project-forge-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--size-2-2, 8px);
+  padding-bottom: var(--size-2-2, 6px);
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.project-forge-meta-row:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.project-forge-meta-label {
+  font-size: var(--font-ui-small, 0.875rem);
+  color: var(--text-muted);
+  font-weight: var(--font-medium, 500);
+}
+
+.project-forge-meta-value {
+  margin: 0;
+  font-size: var(--font-ui-small, 0.875rem);
+  color: var(--text-normal);
+  font-family: var(--font-monospace);
+  word-break: break-word;
+}
+
+.project-forge-body {
+  margin: 0;
+  font-size: var(--font-ui-small, 0.875rem);
+  color: var(--text-normal);
+  line-height: 1.5;
+}
+
+.project-forge-hint {
+  margin: var(--size-4-2, 8px) 0 0;
+  font-size: var(--font-ui-smaller, 0.8rem);
+  color: var(--text-muted);
+}
+
+.project-forge-related-list {
+  margin: 0;
+  padding-left: var(--size-4-4, 16px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-2-1, 4px);
+}
+
+/* Sidebar Project Explorer */
+
+.project-forge-explorer {
+  padding: var(--size-4-3, 12px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-4-3, 12px);
+  color: var(--text-normal);
+}
+
+.project-forge-explorer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--size-2-2, 8px);
+}
+
+.project-forge-explorer-title {
+  display: flex;
+  align-items: center;
+  gap: var(--size-2-2, 8px);
+}
+
+.project-forge-explorer-title h3 {
+  margin: 0;
+  font-size: var(--font-ui-medium, 1rem);
+  font-weight: var(--font-semibold, 600);
+}
+
+.project-forge-explorer-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--size-2-1, 4px);
+}
+
+.project-forge-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 8px;
+  cursor: pointer;
+}
+
+.project-forge-explorer-controls {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-2-2, 8px);
+}
+
+.project-forge-search-input {
+  width: 100%;
+}
+
+.project-forge-filter-row {
+  display: flex;
+  gap: var(--size-2-2, 6px);
+}
+
+.project-forge-select {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.project-forge-explorer-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-2-2, 8px);
+}
+
+.project-forge-list-card {
+  padding: var(--size-4-3, 12px);
+  border-radius: var(--radius-m, 8px);
+  background-color: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-2-1, 4px);
+}
+
+.project-forge-list-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--size-2-2, 8px);
+}
+
+.project-forge-list-card-title {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  min-height: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  margin: 0;
+  text-align: left;
+  font-size: var(--font-ui-medium, 0.94rem);
+  font-weight: var(--font-semibold, 600);
+  line-height: 1.4;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  color: var(--text-normal);
+  cursor: pointer;
+}
+
+.project-forge-list-card-title:hover {
+  color: var(--text-accent);
+  text-decoration: underline;
+  background: transparent;
+}
+
+.project-forge-list-card-meta {
+  font-size: var(--font-ui-smaller, 0.78rem);
+  color: var(--text-muted);
+  margin-top: 4px;
+  line-height: 1.35;
+}
+
+.project-forge-list-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--background-modifier-border);
+}
+
+.project-forge-link-btn {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 3px 7px;
+  height: auto;
+  min-height: 0;
+  border-radius: 5px;
+  font-size: var(--font-ui-smaller, 0.8rem);
+  font-weight: 500;
+  color: var(--text-accent);
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+.project-forge-link-btn:hover {
+  color: var(--text-accent-hover);
+  background-color: var(--background-modifier-hover);
+  text-decoration: none;
+}
+
+.project-forge-empty {
+  text-align: center;
+  padding: var(--size-4-4, 16px);
+  color: var(--text-muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--size-2-2, 8px);
+}
+
+/* Modal */
+
+.project-forge-modal-title {
+  margin-top: 0;
+  margin-bottom: var(--size-2-1, 4px);
+}
+
+.project-forge-error-banner {
+  margin: var(--size-4-2, 8px) 0;
+  padding: var(--size-2-2, 8px) var(--size-4-3, 12px);
+  border-radius: var(--radius-s, 6px);
+  border: 1px solid var(--text-error);
+  background-color: var(
+    --background-modifier-error-hover,
+    var(--background-secondary)
+  );
+  color: var(--text-error);
+  font-size: var(--font-ui-small, 0.875rem);
+}
+
+.project-forge-error-banner.is-hidden {
+  display: none;
+}
+
+.project-forge-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--size-2-2, 8px);
+  margin-top: var(--size-4-4, 16px);
+  padding-top: var(--size-4-3, 12px);
+  border-top: 1px solid var(--background-modifier-border);
+}
+
+/* Focus & Settings Accessibility */
+
+.project-forge-view :focus-visible,
+.project-forge-explorer :focus-visible,
+.project-forge-modal :focus-visible,
+.project-forge-settings :focus-visible {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: 2px;
+}
+
+.project-forge-settings textarea,
+.project-forge-modal textarea {
+  min-width: 240px;
+  min-height: 68px;
+}
+
+.project-forge-settings textarea {
+  font-family: var(--font-monospace);
+}
+
+/* Phase 2: Tasks, Milestones & Progress Summary */
+
+.project-forge-stat-row-spaced {
+  margin-top: var(--size-4-3, 12px);
+}
+
+.project-forge-controls-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-2-2, 8px);
+}
+
+.project-forge-task-groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-4-3, 12px);
+}
+
+.project-forge-group-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--size-2-2, 8px);
+  margin-bottom: var(--size-2-2, 8px);
+}
+
+.project-forge-group-header .project-forge-section-title {
+  margin-bottom: 0;
+  text-transform: capitalize;
+}
+
+.project-forge-item-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-2-2, 8px);
+}
+
+.project-forge-item-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--size-4-3, 12px);
+  padding: var(--size-2-2, 8px) var(--size-4-3, 10px);
+  border-radius: var(--radius-s, 6px);
+  background-color: var(--background-primary);
+  border: 1px solid var(--background-modifier-border);
+}
+
+.project-forge-item-row.is-completed {
+  opacity: 0.78;
+}
+
+.project-forge-item-row.is-completed .project-forge-item-title {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}
+
+.project-forge-item-main {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--size-2-2, 8px);
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.project-forge-checkbox-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 2px;
+  color: var(--text-muted);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.project-forge-checkbox-btn:hover {
+  color: var(--interactive-accent);
+}
+
+.project-forge-item-content {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.project-forge-item-title {
+  font-size: var(--font-ui-small, 0.9rem);
+  font-weight: var(--font-medium, 500);
+  color: var(--text-normal);
+  word-break: break-word;
+}
+
+.project-forge-item-desc {
+  font-size: var(--font-ui-smaller, 0.8rem);
+  color: var(--text-muted);
+}
+
+.project-forge-item-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--size-2-2, 8px);
+  flex-shrink: 0;
+}
+
+.project-forge-danger-link {
+  color: var(--text-error);
+}
+
+.project-forge-overdue,
+.project-forge-status-blocked,
+.project-forge-status-missed {
+  border-color: var(--text-error);
+  color: var(--text-error);
+}
+
+.project-forge-status-done,
+.project-forge-status-achieved {
+  border-color: var(--color-green, var(--interactive-accent));
+  color: var(--color-green, var(--text-normal));
+}
+
+.project-forge-status-in-progress {
+  border-color: var(--interactive-accent);
+  color: var(--text-accent);
+}
+
+/* Phase 3: Interactive Gantt Chart */
+
+.project-forge-gantt-view {
+  padding: var(--size-4-4, 16px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-4-3, 12px);
+  height: 100%;
+  box-sizing: border-box;
+  color: var(--text-normal);
+  background-color: var(--background-primary);
+}
+
+.project-forge-gantt-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--size-2-2, 8px);
+}
+
+.project-forge-gantt-toolbar-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--size-2-2, 8px);
+}
+
+.project-forge-segmented {
+  display: inline-flex;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-s, 6px);
+  overflow: hidden;
+}
+
+.project-forge-segmented button {
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  margin: 0;
+  padding: 4px 10px;
+  font-size: var(--font-ui-smaller, 0.8rem);
+  background-color: var(--background-secondary);
+  color: var(--text-normal);
+  cursor: pointer;
+}
+
+.project-forge-segmented button + button {
+  border-left: 1px solid var(--background-modifier-border);
+}
+
+.project-forge-segmented button.is-active {
+  background-color: var(--interactive-accent);
+  color: var(--text-on-accent);
+}
+
+.project-forge-gantt-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--size-2-2, 8px);
+}
+
+.project-forge-hint-inline {
+  font-size: var(--font-ui-smaller, 0.78rem);
+  color: var(--text-muted);
+  margin-left: auto;
+}
+
+.project-forge-gantt-shell {
+  display: flex;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-m, 8px);
+  background-color: var(--background-primary);
+  overflow: hidden;
+  min-height: 240px;
+}
+
+.project-forge-gantt-sidebar {
+  width: 260px;
+  min-width: 210px;
+  flex-shrink: 0;
+  border-right: 1px solid var(--background-modifier-border);
+  background-color: var(--background-secondary);
+  display: flex;
+  flex-direction: column;
+}
+
+.project-forge-gantt-header-cell {
+  height: 44px;
+  padding: 0 var(--size-4-3, 12px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--font-ui-smaller, 0.8rem);
+  font-weight: var(--font-semibold, 600);
+  border-bottom: 1px solid var(--background-modifier-border);
+  box-sizing: border-box;
+}
+
+.project-forge-gantt-sidebar-row {
+  padding: 0 var(--size-4-3, 12px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--size-2-1, 6px);
+  border-bottom: 1px solid var(--background-modifier-border);
+  box-sizing: border-box;
+}
+
+.project-forge-gantt-project-row {
+  height: 28px;
+  background-color: var(--background-primary-alt);
+}
+
+.project-forge-gantt-sidebar-row.is-completed .project-forge-gantt-row-label {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}
+
+.project-forge-gantt-sidebar-main {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.project-forge-gantt-row-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+  font-size: var(--font-ui-smaller, 0.82rem);
+}
+
+.project-forge-gantt-note-btn {
+  padding: 2px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  color: var(--text-muted);
+}
+
+.project-forge-gantt-note-btn:hover {
+  color: var(--interactive-accent);
+}
+
+.project-forge-gantt-progress-chip {
+  padding: 1px 6px;
+  font-size: 0.72rem;
+  font-family: var(--font-monospace);
+  border-radius: var(--radius-s, 4px);
+  border: 1px solid var(--background-modifier-border);
+  background-color: var(--background-primary);
+  color: var(--text-muted);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.project-forge-gantt-progress-chip:hover {
+  border-color: var(--interactive-accent);
+  color: var(--text-normal);
+}
+
+.project-forge-gantt-sidebar-group {
+  padding: 0 var(--size-4-3, 12px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--font-ui-smaller, 0.78rem);
+  font-weight: var(--font-semibold, 600);
+  text-transform: capitalize;
+  color: var(--text-muted);
+  background-color: var(--background-primary-alt);
+  border-bottom: 1px solid var(--background-modifier-border);
+  box-sizing: border-box;
+}
+
+.project-forge-gantt-timeline-scroll {
+  flex: 1 1 auto;
+  overflow-x: auto;
+  overflow-y: hidden;
+  position: relative;
+}
+
+.project-forge-gantt-timeline-inner {
+  position: relative;
+}
+
+.project-forge-gantt-scale-header {
+  position: relative;
+  height: 44px;
+  border-bottom: 1px solid var(--background-modifier-border);
+  background-color: var(--background-secondary);
+  box-sizing: border-box;
+}
+
+.project-forge-gantt-tick {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-right: 1px solid var(--background-modifier-border);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 2px 4px 4px;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.project-forge-gantt-tick.is-weekend {
+  background-color: var(--background-primary-alt);
+}
+
+.project-forge-gantt-tick-sub {
+  font-size: 0.68rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.project-forge-gantt-tick-main {
+  font-size: 0.75rem;
+  font-weight: var(--font-medium, 500);
+  color: var(--text-normal);
+  white-space: nowrap;
+}
+
+.project-forge-gantt-project-track {
+  position: relative;
+  height: 28px;
+  border-bottom: 1px solid var(--background-modifier-border);
+  background-color: var(--background-primary-alt);
+  box-sizing: border-box;
+}
+
+.project-forge-gantt-project-bar {
+  position: absolute;
+  top: 9px;
+  height: 10px;
+  border-radius: 999px;
+  background-color: var(--text-muted);
+  opacity: 0.45;
+}
+
+.project-forge-gantt-canvas {
+  position: relative;
+  width: 100%;
+}
+
+.project-forge-gantt-grid-col {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-right: 1px solid var(--background-modifier-border);
+  opacity: 0.45;
+  pointer-events: none;
+  box-sizing: border-box;
+}
+
+.project-forge-gantt-grid-col.is-weekend {
+  background-color: var(--background-primary-alt);
+}
+
+.project-forge-gantt-band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-bottom: 1px solid var(--background-modifier-border);
+  opacity: 0.55;
+  pointer-events: none;
+  box-sizing: border-box;
+}
+
+.project-forge-gantt-band.is-group {
+  background-color: var(--background-primary-alt);
+  opacity: 0.85;
+}
+
+.project-forge-gantt-today-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background-color: var(--text-error);
+  opacity: 0.8;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.project-forge-gantt-svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.project-forge-gantt-dep {
+  fill: none;
+  stroke: var(--text-muted);
+  stroke-width: 1.5;
+  opacity: 0.8;
+}
+
+.project-forge-gantt-dep.is-critical {
+  stroke: var(--interactive-accent);
+  stroke-width: 2.25;
+  opacity: 1;
+}
+
+.project-forge-gantt-dep.is-conflict {
+  stroke: var(--text-error);
+  stroke-width: 2;
+  stroke-dasharray: 4 3;
+  opacity: 1;
+}
+
+.project-forge-gantt-bar {
+  position: absolute;
+  z-index: 4;
+  border-radius: var(--radius-s, 5px);
+  background-color: var(--background-secondary);
+  border: 1px solid var(--interactive-accent);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
+  box-sizing: border-box;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+
+.project-forge-gantt-bar.is-dragging {
+  cursor: grabbing;
+  opacity: 0.9;
+  box-shadow: var(--shadow-s, 0 2px 8px rgba(0, 0, 0, 0.25));
+  z-index: 6;
+}
+
+.project-forge-gantt-bar.is-status-done {
+  border-color: var(--color-green, var(--interactive-accent));
+  opacity: 0.82;
+}
+
+.project-forge-gantt-bar.is-status-blocked {
+  border-color: var(--text-error);
+}
+
+.project-forge-gantt-bar.is-critical {
+  border-width: 2px;
+  border-color: var(--interactive-accent);
+  box-shadow: 0 0 0 1px var(--interactive-accent);
+}
+
+.project-forge-gantt-bar.is-conflict {
+  border-color: var(--text-error);
+  border-style: dashed;
+}
+
+.project-forge-gantt-bar-progress {
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  background-color: var(--interactive-accent);
+  opacity: 0.28;
+  pointer-events: none;
+}
+
+.project-forge-gantt-bar-label {
+  position: relative;
+  z-index: 1;
+  font-size: 0.76rem;
+  font-weight: var(--font-medium, 500);
+  color: var(--text-normal);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+.project-forge-gantt-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 7px;
+  cursor: ew-resize;
+  z-index: 2;
+}
+
+.project-forge-gantt-handle.is-left {
+  left: 0;
+}
+
+.project-forge-gantt-handle.is-right {
+  right: 0;
+}
+
+.project-forge-gantt-handle:hover {
+  background-color: var(--interactive-accent);
+  opacity: 0.45;
+}
+
+.project-forge-gantt-milestone {
+  position: absolute;
+  z-index: 5;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  margin-top: -7px;
+  padding: 0;
+  transform: rotate(45deg);
+  border-radius: 2px;
+  border: 2px solid var(--interactive-accent);
+  background-color: var(--background-primary);
+  cursor: pointer;
+}
+
+.project-forge-gantt-milestone.is-status-achieved {
+  background-color: var(--color-green, var(--interactive-accent));
+  border-color: var(--color-green, var(--interactive-accent));
+}
+
+.project-forge-gantt-milestone.is-status-missed {
+  border-color: var(--text-error);
+  background-color: var(--text-error);
+}
+
+.project-forge-gantt-tooltip {
+  position: fixed;
+  bottom: 18px;
+  right: 18px;
+  z-index: 50;
+  padding: 6px 12px;
+  border-radius: var(--radius-s, 6px);
+  background-color: var(--background-secondary);
+  border: 1px solid var(--interactive-accent);
+  color: var(--text-normal);
+  font-size: var(--font-ui-smaller, 0.8rem);
+  font-family: var(--font-monospace);
+  box-shadow: var(--shadow-s, 0 2px 10px rgba(0, 0, 0, 0.2));
+}
+
+.project-forge-gantt-tooltip.is-hidden {
+  display: none;
+}
+
+.project-forge-gantt-view :focus-visible {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: 2px;
+}
+
+/* Phase 4: Kanban Board */
+
+.project-forge-kanban-view,
+.project-forge-calendar-view {
+  padding: 20px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  color: var(--text-normal);
+  background-color: var(--background-primary);
+}
+
+.project-forge-kanban-board-wrap {
+  flex: 1 1 auto;
+  width: 100%;
+  overflow-x: auto;
+  padding-bottom: 12px;
+}
+
+.project-forge-kanban-columns {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  width: 100%;
+  min-height: 360px;
+}
+
+.project-forge-kanban-col {
+  flex: 1 1 280px;
+  min-width: 260px;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: var(--radius-m, 10px);
+  background-color: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
+  transition:
+    border-color 140ms ease,
+    background-color 140ms ease;
+}
+
+.project-forge-kanban-col.is-drag-over {
+  border-color: var(--interactive-accent);
+  background-color: var(--background-primary-alt);
+}
+
+.project-forge-kanban-col.is-over-wip {
+  border-color: var(--text-error);
+}
+
+.project-forge-kanban-col-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.project-forge-kanban-col-title {
+  margin: 0;
+  font-size: var(--font-ui-small, 0.92rem);
+  font-weight: var(--font-semibold, 600);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.project-forge-kanban-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 64px;
+  min-width: 0;
+}
+
+.project-forge-kanban-empty-slot {
+  padding: 20px 10px;
+  text-align: center;
+  font-size: var(--font-ui-smaller, 0.8rem);
+  color: var(--text-muted);
+  border: 1px dashed var(--background-modifier-border);
+  border-radius: var(--radius-s, 8px);
+}
+
+.project-forge-kanban-card {
+  padding: 12px 14px;
+  border-radius: var(--radius-s, 8px);
+  background-color: var(--background-primary);
+  border: 1px solid var(--background-modifier-border);
+  border-left-width: 3px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+  cursor: grab;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  transition:
+    border-color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.project-forge-kanban-card:hover {
+  border-color: var(--interactive-accent);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
+}
+
+.project-forge-kanban-card.is-dragging {
+  opacity: 0.55;
+  cursor: grabbing;
+}
+
+.project-forge-kanban-card.is-priority-high,
+.project-forge-kanban-card.is-priority-critical {
+  border-left-color: var(--text-error);
+}
+
+.project-forge-kanban-card.is-priority-medium {
+  border-left-color: var(--interactive-accent);
+}
+
+.project-forge-kanban-card.is-priority-low {
+  border-left-color: var(--text-muted);
+}
+
+.project-forge-kanban-card.is-completed {
+  opacity: 0.78;
+}
+
+.project-forge-kanban-card.is-completed .project-forge-list-card-title {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}
+
+.project-forge-kanban-card-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--background-modifier-border);
+  min-width: 0;
+}
+
+.project-forge-kanban-move-select {
+  min-width: 0;
+  max-width: 140px;
+  flex: 1 1 100px;
+  font-size: var(--font-ui-smaller, 0.78rem);
+  padding: 3px 8px;
+  height: auto;
+}
+
+/* Phase 4: Calendar View */
+
+.project-forge-pill.is-active {
+  border-color: var(--interactive-accent);
+  background-color: var(--interactive-accent);
+  color: var(--text-on-accent);
+  cursor: pointer;
+}
+
+.project-forge-calendar-wrap {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-m, 8px);
+  overflow: hidden;
+  background-color: var(--background-primary);
+}
+
+.project-forge-calendar-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  background-color: var(--background-secondary);
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.project-forge-calendar-weekday {
+  padding: 8px 6px;
+  text-align: center;
+  font-size: var(--font-ui-smaller, 0.78rem);
+  font-weight: var(--font-semibold, 600);
+  color: var(--text-muted);
+}
+
+.project-forge-calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  flex: 1 1 auto;
+}
+
+.project-forge-calendar-grid.is-month .project-forge-calendar-cell {
+  min-height: 104px;
+}
+
+.project-forge-calendar-grid.is-week .project-forge-calendar-cell {
+  min-height: 280px;
+}
+
+.project-forge-calendar-cell {
+  padding: 6px;
+  border-right: 1px solid var(--background-modifier-border);
+  border-bottom: 1px solid var(--background-modifier-border);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.project-forge-calendar-cell:nth-child(7n) {
+  border-right: none;
+}
+
+.project-forge-calendar-cell.is-weekend {
+  background-color: var(--background-primary-alt);
+}
+
+.project-forge-calendar-cell.is-outside {
+  opacity: 0.48;
+}
+
+.project-forge-calendar-cell.is-today {
+  box-shadow: inset 0 0 0 2px var(--interactive-accent);
+}
+
+.project-forge-calendar-cell-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.project-forge-calendar-day-num {
+  font-size: var(--font-ui-smaller, 0.8rem);
+  font-weight: var(--font-semibold, 600);
+  color: var(--text-muted);
+}
+
+.project-forge-calendar-day-num.is-today {
+  color: var(--text-accent);
+}
+
+.project-forge-calendar-add-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  box-shadow: none;
+  background: transparent;
+  color: var(--text-muted);
+  opacity: 0.4;
+  cursor: pointer;
+}
+
+.project-forge-calendar-cell:hover .project-forge-calendar-add-btn,
+.project-forge-calendar-add-btn:focus-visible {
+  opacity: 1;
+  color: var(--interactive-accent);
+}
+
+.project-forge-calendar-events {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  overflow-y: auto;
+}
+
+.project-forge-calendar-event {
+  width: 100%;
+  text-align: left;
+  padding: 2px 6px;
+  border-radius: var(--radius-s, 4px);
+  border: 1px solid var(--background-modifier-border);
+  background-color: var(--background-secondary);
+  color: var(--text-normal);
+  font-size: 0.74rem;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.project-forge-calendar-event:hover {
+  border-color: var(--interactive-accent);
+}
+
+.project-forge-calendar-event.is-kind-milestone {
+  border-color: var(--interactive-accent);
+  color: var(--text-accent);
+}
+
+.project-forge-calendar-event.is-kind-project-start,
+.project-forge-calendar-event.is-kind-project-end {
+  background-color: var(--background-primary-alt);
+  font-weight: var(--font-medium, 500);
+}
+
+.project-forge-calendar-event.is-overdue {
+  border-color: var(--text-error);
+  color: var(--text-error);
+}
+
+.project-forge-calendar-event.is-completed {
+  opacity: 0.65;
+  text-decoration: line-through;
+}
+
+.project-forge-kanban-view :focus-visible,
+.project-forge-calendar-view :focus-visible {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: 2px;
+}
+
+/* Phase 5: Knowledge Management & Timeline */
+
+.project-forge-link-results {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-2-2, 6px);
+  margin-top: var(--size-4-3, 12px);
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.project-forge-note-preview {
+  margin: var(--size-2-2, 6px) 0 0;
+  font-size: var(--font-ui-smaller, 0.82rem);
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.project-forge-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-4-3, 12px);
+  padding-left: var(--size-4-3, 12px);
+  border-left: 2px solid var(--background-modifier-border);
+}
+
+.project-forge-timeline-item {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--size-4-3, 12px);
+  padding: var(--size-4-3, 12px);
+  border-radius: var(--radius-m, 8px);
+  background-color: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
+}
+
+.project-forge-timeline-date {
+  flex-shrink: 0;
+}
+
+.project-forge-timeline-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-2-1, 4px);
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.project-forge-timeline-kind-decision,
+.project-forge-timeline-kind-milestone {
+  border-color: var(--interactive-accent);
+  color: var(--text-accent);
+}
+
+.project-forge-timeline-kind-task {
+  border-color: var(--color-green, var(--interactive-accent));
+  color: var(--color-green, var(--text-normal));
+}
+
+/* ==========================================================================
+ * Phase 6: Portfolio Management
+ * ========================================================================== */
+
+.project-forge-portfolio-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.project-forge-saved-filters {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  background: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-m);
+}
+
+.project-forge-saved-filters-label {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.project-forge-saved-filter-pill {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 999px;
+  background: var(--background-primary);
+  overflow: hidden;
+}
+
+.project-forge-saved-filter-pill.is-active {
+  border-color: var(--interactive-accent);
+  background: color-mix(
+    in srgb,
+    var(--interactive-accent) 14%,
+    var(--background-primary)
+  );
+}
+
+.project-forge-saved-filter-apply,
+.project-forge-saved-filter-delete {
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  cursor: pointer;
+  font-size: var(--font-ui-smaller);
+  padding: 3px 8px;
+  color: var(--text-normal);
+}
+
+.project-forge-saved-filter-delete {
+  padding-left: 4px;
+  color: var(--text-muted);
+}
+
+.project-forge-saved-filter-delete:hover {
+  color: var(--text-error);
+}
+
+.project-forge-portfolio-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 12px;
+  background: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-m);
+}
+
+.project-forge-portfolio-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.project-forge-portfolio-search {
+  flex: 1 1 240px;
+  min-width: 180px;
+}
+
+.project-forge-toggle-pill {
+  font-size: var(--font-ui-smaller);
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--background-modifier-border);
+  background: var(--background-primary);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.project-forge-toggle-pill.is-active {
+  border-color: var(--interactive-accent);
+  background: color-mix(
+    in srgb,
+    var(--interactive-accent) 16%,
+    var(--background-primary)
+  );
+  color: var(--text-normal);
+  font-weight: 600;
+}
+
+.project-forge-portfolio-search-hits {
+  margin-bottom: 12px;
+}
+
+.project-forge-portfolio-search-summary {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+  margin-bottom: 8px;
+}
+
+.project-forge-portfolio-hit-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.project-forge-portfolio-hit-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--font-ui-smaller);
+  padding: 4px 8px;
+  border-radius: var(--radius-s);
+  border: 1px solid var(--background-modifier-border);
+  background: var(--background-primary);
+  cursor: pointer;
+}
+
+.project-forge-stat.is-warning .project-forge-stat-value {
+  color: var(--text-warning, var(--color-orange));
+}
+
+.project-forge-stat.is-danger .project-forge-stat-value,
+.project-forge-text-danger {
+  color: var(--text-error);
+}
+
+.project-forge-text-warning {
+  color: var(--text-warning, var(--color-orange));
+}
+
+.project-forge-portfolio-status-bar {
+  display: flex;
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--background-modifier-border);
+  margin-bottom: 12px;
+  gap: 2px;
+}
+
+.project-forge-portfolio-status-seg.is-phase-planned {
+  background: var(--text-muted);
+}
+
+.project-forge-portfolio-status-seg.is-phase-active {
+  background: var(--interactive-accent);
+}
+
+.project-forge-portfolio-status-seg.is-phase-paused {
+  background: var(--color-orange, var(--text-warning));
+}
+
+.project-forge-portfolio-status-seg.is-phase-completed {
+  background: var(--color-green, var(--text-success));
+}
+
+.project-forge-portfolio-status-seg.is-phase-archived {
+  background: var(--background-modifier-border-hover);
+}
+
+.project-forge-portfolio-breakdown-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 8px;
+}
+
+.project-forge-portfolio-breakdown-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: var(--radius-s);
+  border: 1px solid var(--background-modifier-border);
+  background: var(--background-primary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.project-forge-portfolio-breakdown-card.is-active {
+  border-color: var(--interactive-accent);
+  box-shadow: 0 0 0 1px var(--interactive-accent);
+}
+
+.project-forge-portfolio-cat-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.project-forge-portfolio-cat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: var(--radius-s);
+  border: 1px solid var(--background-modifier-border);
+  background: var(--background-primary);
+  cursor: pointer;
+}
+
+.project-forge-portfolio-cat-pill.is-active {
+  border-color: var(--interactive-accent);
+  background: color-mix(
+    in srgb,
+    var(--interactive-accent) 14%,
+    var(--background-primary)
+  );
+}
+
+.project-forge-portfolio-group {
+  margin-top: 14px;
+}
+
+.project-forge-portfolio-group-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.project-forge-portfolio-group-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.project-forge-portfolio-group-title h3 {
+  margin: 0;
+  font-size: var(--font-ui-medium);
+}
+
+.project-forge-portfolio-group-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+}
+
+.project-forge-portfolio-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 12px;
+}
+
+.project-forge-portfolio-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 0;
+  border-left: 3px solid var(--interactive-accent);
+}
+
+.project-forge-portfolio-card.is-health-overdue,
+.project-forge-portfolio-card.is-health-at-risk {
+  border-left-color: var(--text-error);
+}
+
+.project-forge-portfolio-card.is-health-behind {
+  border-left-color: var(--color-orange, var(--text-warning));
+}
+
+.project-forge-portfolio-card.is-health-completed {
+  border-left-color: var(--color-green, var(--text-success));
+}
+
+.project-forge-portfolio-card.is-health-unscheduled {
+  border-left-color: var(--text-muted);
+}
+
+.project-forge-portfolio-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.project-forge-portfolio-card-title {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  font-size: var(--font-ui-medium);
+  font-weight: 600;
+  color: var(--text-normal);
+  text-align: left;
+  cursor: pointer;
+}
+
+.project-forge-portfolio-card-title:hover {
+  color: var(--text-accent);
+  text-decoration: underline;
+}
+
+.project-forge-portfolio-card-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.project-forge-category-badge {
+  background: color-mix(in srgb, var(--interactive-accent) 16%, transparent);
+  color: var(--text-accent);
+}
+
+.project-forge-health-badge.is-health-overdue,
+.project-forge-health-badge.is-health-at-risk,
+.project-forge-badge.is-danger {
+  background: color-mix(in srgb, var(--text-error) 16%, transparent);
+  color: var(--text-error);
+}
+
+.project-forge-health-badge.is-health-behind {
+  background: color-mix(in srgb, var(--color-orange, orange) 16%, transparent);
+  color: var(--text-warning, var(--color-orange));
+}
+
+.project-forge-health-badge.is-health-completed,
+.project-forge-health-badge.is-health-on-track {
+  background: color-mix(in srgb, var(--color-green, green) 16%, transparent);
+  color: var(--color-green, var(--text-success));
+}
+
+.project-forge-portfolio-card-desc {
+  margin: 0;
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.project-forge-progress-block {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.project-forge-progress-label-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: var(--font-ui-smaller);
+}
+
+.project-forge-portfolio-card-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+}
+
+.project-forge-tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.project-forge-tag-chip {
+  font-size: var(--font-ui-smaller);
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--background-secondary);
+  color: var(--text-muted);
+}
+
+.project-forge-portfolio-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 6px;
+  border-top: 1px solid var(--background-modifier-border);
+}
+
+.project-forge-workflow-btn {
+  border-color: var(--interactive-accent);
+  color: var(--text-accent);
+}
+
+/* Portfolio Timeline / Gantt */
+.project-forge-portfolio-timeline-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.project-forge-portfolio-gantt-shell {
+  display: flex;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-m);
+  background: var(--background-primary);
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+
+.project-forge-portfolio-gantt-labels {
+  flex: 0 0 220px;
+  border-right: 1px solid var(--background-modifier-border);
+  background: var(--background-secondary);
+}
+
+.project-forge-portfolio-gantt-labels-header {
+  height: 44px;
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  font-size: var(--font-ui-smaller);
+  font-weight: 600;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.project-forge-portfolio-gantt-labels-body {
+  position: relative;
+}
+
+.project-forge-portfolio-gantt-group-label {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 10px;
+  font-size: var(--font-ui-smaller);
+  font-weight: 600;
+  background: var(--background-secondary-alt);
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.project-forge-portfolio-gantt-project-label {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--background-modifier-border);
+  overflow: hidden;
+}
+
+.project-forge-portfolio-gantt-name-btn {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  text-align: left;
+  font-size: var(--font-ui-small);
+  font-weight: 600;
+  color: var(--text-normal);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.project-forge-portfolio-gantt-name-btn:hover {
+  color: var(--text-accent);
+}
+
+.project-forge-portfolio-gantt-submeta {
+  display: flex;
+  gap: 4px;
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+}
+
+.project-forge-portfolio-gantt-scroll {
+  flex: 1 1 auto;
+  overflow-x: auto;
+  position: relative;
+}
+
+.project-forge-portfolio-gantt-canvas {
+  position: relative;
+}
+
+.project-forge-portfolio-gantt-ticks {
+  position: relative;
+  height: 44px;
+  background: var(--background-secondary);
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.project-forge-portfolio-gantt-tick {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0 6px;
+  border-right: 1px solid var(--background-modifier-border);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.project-forge-tick-main {
+  font-size: var(--font-ui-smaller);
+  font-weight: 600;
+}
+
+.project-forge-tick-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.project-forge-portfolio-gantt-body {
+  position: relative;
+}
+
+.project-forge-portfolio-gantt-gridline {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--background-modifier-border);
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.project-forge-portfolio-today-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--text-error);
+  z-index: 3;
+  pointer-events: none;
+}
+
+.project-forge-portfolio-gantt-group-band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  background: var(--background-secondary-alt);
+  opacity: 0.6;
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.project-forge-portfolio-gantt-lane {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.project-forge-portfolio-bar {
+  position: absolute;
+  top: 9px;
+  height: 26px;
+  border-radius: var(--radius-s);
+  border: 1px solid var(--interactive-accent);
+  background: color-mix(
+    in srgb,
+    var(--interactive-accent) 22%,
+    var(--background-primary)
+  );
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
+  cursor: pointer;
+  z-index: 2;
+}
+
+.project-forge-portfolio-bar.is-inferred {
+  border-style: dashed;
+}
+
+.project-forge-portfolio-bar.is-health-overdue,
+.project-forge-portfolio-bar.is-health-at-risk {
+  border-color: var(--text-error);
+  background: color-mix(
+    in srgb,
+    var(--text-error) 20%,
+    var(--background-primary)
+  );
+}
+
+.project-forge-portfolio-bar.is-health-behind {
+  border-color: var(--color-orange, orange);
+  background: color-mix(
+    in srgb,
+    var(--color-orange, orange) 20%,
+    var(--background-primary)
+  );
+}
+
+.project-forge-portfolio-bar.is-health-completed {
+  border-color: var(--color-green, green);
+  background: color-mix(
+    in srgb,
+    var(--color-green, green) 22%,
+    var(--background-primary)
+  );
+}
+
+.project-forge-portfolio-bar-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  background: color-mix(in srgb, var(--interactive-accent) 42%, transparent);
+  pointer-events: none;
+}
+
+.project-forge-portfolio-bar-label {
+  position: relative;
+  z-index: 1;
+  font-size: var(--font-ui-smaller);
+  font-weight: 600;
+  color: var(--text-normal);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.project-forge-portfolio-milestone-pin {
+  position: absolute;
+  top: 15px;
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  margin-left: -7px;
+  transform: rotate(45deg);
+  border: 2px solid var(--background-primary);
+  background: var(--interactive-accent);
+  cursor: pointer;
+  z-index: 4;
+}
+
+.project-forge-portfolio-milestone-pin.is-status-achieved {
+  background: var(--color-green, green);
+}
+
+.project-forge-portfolio-milestone-pin.is-past-due,
+.project-forge-portfolio-milestone-pin.is-status-missed {
+  background: var(--text-error);
+}
+
+.project-forge-portfolio-unscheduled {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.project-forge-portfolio-unscheduled-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: var(--radius-s);
+  border: 1px solid var(--background-modifier-border);
+  background: var(--background-secondary);
+}
+
+/* Progress comparison table */
+.project-forge-table-wrap {
+  overflow-x: auto;
+}
+
+.project-forge-comparison-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-ui-small);
+}
+
+.project-forge-comparison-table th,
+.project-forge-comparison-table td {
+  padding: 8px 10px;
+  text-align: left;
+  border-bottom: 1px solid var(--background-modifier-border);
+  white-space: nowrap;
+}
+
+.project-forge-comparison-table th {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.project-forge-mini-bar-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 110px;
+}
+
+.project-forge-mini-bar-cell .project-forge-progress-track {
+  flex: 1 1 auto;
+}
+
+.project-forge-mini-bar-val {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+  min-width: 32px;
+  text-align: right;
+}
+
+.project-forge-progress-fill.is-schedule {
+  background: var(--text-muted);
+}
+
+/* Portfolio Alerts tab */
+.project-forge-portfolio-alerts-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.project-forge-portfolio-alerts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 12px;
+}
+
+.project-forge-alert-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.project-forge-alert-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: var(--radius-s);
+  border: 1px solid var(--background-modifier-border);
+  background: var(--background-primary);
+}
+
+.project-forge-alert-row.is-danger {
+  border-left: 3px solid var(--text-error);
+}
+
+.project-forge-alert-main {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.project-forge-alert-title {
+  font-weight: 600;
+  font-size: var(--font-ui-small);
+}
+
+.project-forge-alert-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+/* ==========================================================================
+ * Phase 7: Advanced Project Management (WBS, Baselines, Risks, Issues, Reports)
+ * ========================================================================== */
+
+.project-forge-health-dim-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.project-forge-health-dim-card {
+  padding: 10px 12px;
+  border-radius: var(--radius-s);
+  border: 1px solid var(--background-modifier-border);
+  border-left: 3px solid var(--interactive-accent);
+  background: var(--background-primary);
+}
+
+.project-forge-health-dim-card.is-level-healthy {
+  border-left-color: var(--color-green, green);
+}
+
+.project-forge-health-dim-card.is-level-watch {
+  border-left-color: var(--color-orange, orange);
+}
+
+.project-forge-health-dim-card.is-level-at-risk,
+.project-forge-health-dim-card.is-level-critical {
+  border-left-color: var(--text-error);
+}
+
+.project-forge-health-dim-level {
+  font-weight: 700;
+  text-transform: uppercase;
+  font-size: var(--font-ui-smaller);
+  margin: 2px 0;
+}
+
+.project-forge-health-level.is-level-healthy {
+  background: color-mix(in srgb, var(--color-green, green) 16%, transparent);
+  color: var(--color-green, var(--text-success));
+}
+
+.project-forge-health-level.is-level-watch {
+  background: color-mix(in srgb, var(--color-orange, orange) 16%, transparent);
+  color: var(--text-warning, var(--color-orange));
+}
+
+.project-forge-health-level.is-level-at-risk,
+.project-forge-health-level.is-level-critical {
+  background: color-mix(in srgb, var(--text-error) 16%, transparent);
+  color: var(--text-error);
+}
+
+.project-forge-health-reasons {
+  margin: 0;
+  padding-left: 18px;
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+}
+
+.project-forge-inline-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.project-forge-inline-form input {
+  flex: 1 1 160px;
+}
+
+.project-forge-wbs-code {
+  font-family: var(--font-monospace);
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+}
+
+.project-forge-wbs-parent {
+  font-weight: 600;
+}
+
+.project-forge-gantt-baseline-bar {
+  position: absolute;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--text-muted);
+  opacity: 0.55;
+  pointer-events: auto;
+  z-index: 1;
+}
+
+.project-forge-gantt-baseline-bar.is-slipped {
+  background: var(--text-error);
+  opacity: 0.7;
+}
+
+.project-forge-report-preview {
+  max-height: 460px;
+  overflow: auto;
+  padding: 12px;
+  border-radius: var(--radius-s);
+  border: 1px solid var(--background-modifier-border);
+  background: var(--background-secondary);
+  font-size: var(--font-ui-smaller);
+  white-space: pre-wrap;
+}
+
+/* =========================================================
+   Phase 8: External Links & Optional Integration Adapters
+   ========================================================= */
+
+.project-forge-link-detect-hint {
+  margin: -6px 0 10px 0;
+  font-size: var(--font-ui-smaller);
+}
+
+.project-forge-integrations-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.project-forge-links-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.project-forge-link-card {
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-m);
+  padding: 12px 14px;
+  background: var(--background-secondary);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.project-forge-link-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.project-forge-external-anchor {
+  color: var(--link-external-color, var(--text-accent));
+  font-weight: 600;
+  text-decoration: none;
+  word-break: break-word;
+}
+
+.project-forge-external-anchor:hover {
+  text-decoration: underline;
+}
+
+.project-forge-link-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+}
+
+.project-forge-link-url {
+  word-break: break-all;
+}
+
+.project-forge-link-ref {
+  font-family: var(--font-monospace);
+  color: var(--text-normal);
+}
+
+.project-forge-link-notes {
+  font-size: var(--font-ui-small);
+  color: var(--text-normal);
+}
+
+.project-forge-link-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.project-forge-integration-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius-m);
+  border: 1px solid var(--background-modifier-border);
+  background: var(--background-secondary);
+  margin-bottom: 14px;
+}
+
+.project-forge-integration-banner.is-enabled {
+  border-color: var(--interactive-accent);
+}
+
+.project-forge-integration-banner-copy {
+  flex: 1 1 320px;
+}
+
+.project-forge-integration-banner-copy p {
+  margin: 4px 0 0 0;
+  font-size: var(--font-ui-smaller);
+}
+
+.project-forge-adapters-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 12px;
+}
+
+.project-forge-adapter-card {
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-m);
+  padding: 14px;
+  background: var(--background-secondary);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.project-forge-adapter-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.project-forge-adapter-name {
+  margin: 0 0 2px 0;
+  font-size: var(--font-ui-medium);
+}
+
+.project-forge-adapter-hosts {
+  font-size: var(--font-ui-smaller);
+  font-family: var(--font-monospace);
+  color: var(--text-muted);
+  word-break: break-word;
+}
+
+.project-forge-adapter-controls,
+.project-forge-adapter-live-row,
+.project-forge-inline-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.project-forge-inline-row input,
+.project-forge-adapter-live-row input {
+  flex: 1 1 160px;
+  min-width: 140px;
+}
+
+.project-forge-adapter-permissions {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border-radius: var(--radius-s);
+  background: var(--background-primary);
+  border: 1px solid var(--background-modifier-border);
+}
+
+.project-forge-checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--font-ui-smaller);
+  cursor: pointer;
+}
+
+.project-forge-adapter-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.project-forge-adapter-field-row {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.project-forge-field-label {
+  font-size: var(--font-ui-smaller);
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.project-forge-adapter-token-box {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.project-forge-adapter-status {
+  padding: 6px 10px;
+  border-radius: var(--radius-s);
+  font-size: var(--font-ui-smaller);
+}
+
+.project-forge-adapter-status.is-ok {
+  background: rgba(var(--color-green-rgb, 34, 197, 94), 0.14);
+  color: var(--text-success, var(--text-normal));
+}
+
+.project-forge-adapter-status.is-error {
+  background: rgba(var(--color-red-rgb, 239, 68, 68), 0.14);
+  color: var(--text-error);
+}
+
+.project-forge-pill-ok {
+  background: rgba(var(--color-green-rgb, 34, 197, 94), 0.16);
+  color: var(--text-success, var(--text-normal));
+}
+
+.project-forge-pill-warn {
+  background: rgba(var(--color-orange-rgb, 245, 158, 11), 0.16);
+  color: var(--text-warning, var(--text-normal));
+}
+
+.project-forge-pill-info {
+  background: rgba(var(--color-blue-rgb, 59, 130, 246), 0.16);
+  color: var(--text-accent);
+}
+
+.project-forge-fetched-items {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--background-modifier-border);
+}
+
+.project-forge-fetched-item-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: var(--radius-s);
+  background: var(--background-primary);
+}
+
+.project-forge-fetched-item-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.project-forge-fetched-item-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.project-forge-dashboard-ext-links {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.project-forge-dashboard-ext-link-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* ==========================================================================
+   Project Folders, Quick Actions, Attachments & Lab Tests
+   ========================================================================== */
+
+.project-forge-quick-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+}
+
+.project-forge-chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0 12px;
+}
+
+.project-forge-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background-color: var(--background-modifier-hover);
+  border: 1px solid var(--background-modifier-border);
+  font-size: var(--font-ui-smaller);
+}
+
+.project-forge-chip-remove {
+  background: transparent;
+  border: none;
+  padding: 0 2px;
+  cursor: pointer;
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1;
+}
+
+.project-forge-chip-remove:hover {
+  color: var(--text-error);
+}
+
+.project-forge-upload-row {
+  margin: 4px 0 10px;
+}
+
+.project-forge-move-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 320px;
+  overflow-y: auto;
+  margin: 12px 0;
+}
+
+.project-forge-move-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 6px;
+  background-color: var(--background-secondary);
+}
+
+.project-forge-move-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.project-forge-move-title {
+  font-weight: 600;
+  word-break: break-word;
+}
+
+/* ==========================================================================
+   Global Visual Polish & Full-Width Responsive Ergonomics
+   ========================================================================== */
+
+.project-forge-gantt-view {
+  padding: 20px 28px;
+  width: 100%;
+  max-width: 100%;
+  gap: 16px;
+}
+
+.project-forge-view
+  button:not(.project-forge-link-btn):not(.project-forge-list-card-title):not(
+    .project-forge-checkbox-btn
+  ):not(.project-forge-chip-remove):not(.project-forge-icon-btn):not(
+    .project-forge-pill
+  ),
+.project-forge-kanban-view
+  button:not(.project-forge-link-btn):not(.project-forge-list-card-title):not(
+    .project-forge-checkbox-btn
+  ):not(.project-forge-chip-remove):not(.project-forge-icon-btn):not(
+    .project-forge-pill
+  ),
+.project-forge-calendar-view
+  button:not(.project-forge-link-btn):not(.project-forge-list-card-title):not(
+    .project-forge-checkbox-btn
+  ):not(.project-forge-chip-remove):not(.project-forge-icon-btn):not(
+    .project-forge-pill
+  ),
+.project-forge-gantt-view
+  button:not(.project-forge-link-btn):not(.project-forge-list-card-title):not(
+    .project-forge-checkbox-btn
+  ):not(.project-forge-chip-remove):not(.project-forge-icon-btn):not(
+    .project-forge-pill
+  ) {
+  border-radius: 7px;
+  padding: 6px 13px;
+  font-size: var(--font-ui-small, 0.85rem);
+  font-weight: var(--font-medium, 500);
+  line-height: 1.3;
+  min-height: 30px;
+  height: auto;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
+}
+
+.project-forge-view select.dropdown,
+.project-forge-kanban-view select.dropdown,
+.project-forge-calendar-view select.dropdown,
+.project-forge-gantt-view select.dropdown,
+.project-forge-view input[type="search"],
+.project-forge-kanban-view input[type="search"],
+.project-forge-calendar-view input[type="search"],
+.project-forge-gantt-view input[type="search"] {
+  border-radius: 7px;
+  min-height: 32px;
+  padding: 4px 10px;
+}
+
+.project-forge-filter-bar,
+.project-forge-dashboard-bar,
+.project-forge-dashboard-actions,
+.project-forge-action-row,
+.project-forge-gantt-toolbar,
+.project-forge-gantt-toolbar-group {
+  gap: 10px 12px;
+  align-items: center;
+}
+
+.project-forge-item-row {
+  padding: 10px 14px;
+  border-radius: 8px;
+  gap: 12px;
+  transition: border-color 120ms ease;
+}
+
+.project-forge-item-row:hover {
+  border-color: var(--interactive-accent);
+}
+
+.project-forge-item-title,
+.project-forge-item-desc,
+.project-forge-body {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  line-height: 1.45;
+}
+
+.project-forge-item-actions {
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.project-forge-segmented {
+  display: inline-flex;
+  flex-wrap: wrap;
+  border-radius: 8px;
+  gap: 0;
+}
+
+.project-forge-segmented button {
+  padding: 6px 14px;
+  font-size: var(--font-ui-small, 0.84rem);
+  font-weight: var(--font-medium, 500);
+  border-radius: 0;
+  min-height: 32px;
+}
+
+.project-forge-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.project-forge-icon-btn {
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  padding: 0;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.project-forge-summary-grid {
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+}
+
+.project-forge-quick-actions {
+  padding: 12px 16px;
+  gap: 8px 10px;
+}
+
+.project-forge-modal-footer {
+  margin-top: 18px;
+  padding-top: 12px;
+  border-top: 1px solid var(--background-modifier-border);
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+@media (max-width: 720px) {
+  .project-forge-view,
+  .project-forge-kanban-view,
+  .project-forge-calendar-view,
+  .project-forge-gantt-view {
+    padding: 14px 16px;
+  }
+}
+
+/* ==========================================================================
+   Phase 9: Optional Knowledge Automation
+   ========================================================================== */
+
+.project-forge-automation-gate {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.project-forge-confidence-high {
+  border-color: var(--color-green, var(--interactive-accent));
+  color: var(--color-green, var(--text-accent));
+}
+
+.project-forge-confidence-medium {
+  border-color: var(--interactive-accent);
+  color: var(--text-accent);
+}
+
+.project-forge-confidence-low {
+  border-color: var(--background-modifier-border);
+  color: var(--text-muted);
+}
+
+.project-forge-summary-pre {
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 8px;
+  background-color: var(--background-primary);
+  border: 1px solid var(--background-modifier-border);
+  font-family: var(--font-monospace);
+  font-size: var(--font-ui-smaller, 0.8rem);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow-x: auto;
+}
