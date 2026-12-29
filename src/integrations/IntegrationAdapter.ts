@@ -164,10 +164,49 @@ export function assertHostAllowed(
   }
 }
 
+function isPrivateOrLoopbackHost(host: string): boolean {
+  const lower = host.toLowerCase().replace(/^\[|\]$/g, "");
+  if (
+    lower === "localhost" ||
+    lower === "0.0.0.0" ||
+    lower === "::1" ||
+    lower.endsWith(".localhost") ||
+    lower.endsWith(".local")
+  ) {
+    return true;
+  }
+  const ipv4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(lower);
+  if (ipv4) {
+    const a = Number(ipv4[1]);
+    const b = Number(ipv4[2]);
+    if (
+      a === 10 ||
+      a === 127 ||
+      a === 0 ||
+      (a === 169 && b === 254) ||
+      (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 168)
+    ) {
+      return true;
+    }
+  }
+  if (/^(fc|fd|fe8|fe9|fea|feb)/i.test(lower)) {
+    return true;
+  }
+  return false;
+}
+
 function extractHostSafe(rawUrl: string): string | null {
   try {
     const parsed = new URL(rawUrl.trim());
-    return parsed.protocol === "https:" ? parsed.hostname.toLowerCase() : null;
+    if (parsed.protocol !== "https:") {
+      return null;
+    }
+    const host = parsed.hostname.toLowerCase();
+    if (isPrivateOrLoopbackHost(host)) {
+      return null;
+    }
+    return host;
   } catch {
     return null;
   }
@@ -303,7 +342,7 @@ export class IntegrationRegistry {
     adapter: IntegrationAdapter,
     config: IntegrationUserConfig,
   ): IntegrationHttpClient {
-    const customBase = config.options.baseUrl || config.options.siteUrl;
+    const customBase = config.options.baseUrl;
     return async (req) => {
       assertHostAllowed(req.url, adapter.allowedHosts, customBase);
       return this.httpClient(req);

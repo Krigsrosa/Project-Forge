@@ -19,6 +19,10 @@ import {
   isValidIsoDate,
 } from "../utils/dates";
 import { isValidForgeId } from "../utils/identifiers";
+import {
+  findSafeLineByExplicitId,
+  sanitizeMarkdownInlineTitle,
+} from "./MarkdownSectionUtils";
 import { coerceFrontmatterDate, coerceFrontmatterTags } from "./ProjectParser";
 
 const INLINE_FIELD_PATTERN = /\[([a-z_]+)::\s*([^\]]*)\]/gi;
@@ -693,7 +697,7 @@ export function parseDecisionsFromMarkdown(
 export function serializeDecisionLine(
   decision: Omit<DecisionRecord, "lineIndex" | "hasExplicitId">,
 ): string {
-  const parts: string[] = [`- ${decision.title.trim()}`];
+  const parts: string[] = [`- ${sanitizeMarkdownInlineTitle(decision.title)}`];
   parts.push(`[id:: ${decision.id}]`);
   if (decision.date) {
     parts.push(`[date:: ${decision.date}]`);
@@ -720,11 +724,7 @@ export function serializeDecisionLine(
 }
 
 function findLineByDecisionId(lines: readonly string[], id: string): number {
-  const pattern = new RegExp(`\\[id::\\s*${id}\\s*\\]`, "i");
-  for (let i = 0; i < lines.length; i++) {
-    if (pattern.test(lines[i] ?? "")) return i;
-  }
-  return -1;
+  return findSafeLineByExplicitId(lines, id);
 }
 
 /**

@@ -9,6 +9,7 @@ import type { MarkdownRepository } from "../storage/MarkdownRepository";
 import { formatLocalDateToIso, isValidIsoDate } from "../utils/dates";
 import { generateMilestoneId } from "../utils/identifiers";
 import { parseOptionList } from "../utils/validation";
+import { normalizeNotePathList } from "./MarkdownSectionUtils";
 import type { ProjectIndexer } from "./ProjectIndexer";
 import {
   deleteMilestoneFromMarkdown,
@@ -283,7 +284,5 @@ function normalizeDeliverables(deliverables: readonly string[]): string[] {
 }
 
 function normalizeNotes(notes: readonly string[]): string[] {
-  return parseOptionList(notes.join(",")).map((note) =>
-    note.replace(/^\[\[|\]\]$/g, "").trim(),
-  );
+  return normalizeNotePathList(notes);
 }

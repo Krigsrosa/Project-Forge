@@ -109,6 +109,11 @@ export default class ProjectForgePlugin extends Plugin {
   externalLinkService!: ExternalLinkService;
   integrationRegistry!: IntegrationRegistry;
   knowledgeAutomationService!: KnowledgeAutomationService;
+  private readonly pendingFileIndexTimers = new Map<
+    string,
+    ReturnType<typeof setTimeout>
+  >();
+  private hasHandledInitialMetadataResolve = false;
 
   async onload(): Promise<void> {
     await this.loadSettings();
@@ -480,6 +485,10 @@ export default class ProjectForgePlugin extends Plugin {
   }
 
   onunload(): void {
+    for (const timer of this.pendingFileIndexTimers.values()) {
+      clearTimeout(timer);
+    }
+    this.pendingFileIndexTimers.clear();
     this.credentialStore?.clearAll();
     this.eventBus.clear();
   }
@@ -1014,25 +1023,45 @@ export default class ProjectForgePlugin extends Plugin {
     }
   }
 
+  private scheduleFileReindex(file: TFile, contentOnly: boolean): void {
+    const key = file.path;
+    const existing = this.pendingFileIndexTimers.get(key);
+    if (existing !== undefined) {
+      clearTimeout(existing);
+    }
+    const timer = setTimeout(() => {
+      this.pendingFileIndexTimers.delete(key);
+      if (contentOnly) {
+        void this.projectIndexer.indexFileContent(file);
+      } else {
+        void this.projectIndexer.indexFile(file);
+      }
+    }, 120);
+    this.pendingFileIndexTimers.set(key, timer);
+  }
+
   private registerVaultWatchers(): void {
     this.registerEvent(
       this.app.metadataCache.on("changed", (file) => {
         if (file instanceof TFile && file.extension === "md") {
-          void this.projectIndexer.indexFile(file);
+          this.scheduleFileReindex(file, false);
         }
       }),
     );
 
     this.registerEvent(
       this.app.metadataCache.on("resolved", () => {
-        void this.projectIndexer.rebuildIndex();
+        if (!this.hasHandledInitialMetadataResolve) {
+          this.hasHandledInitialMetadataResolve = true;
+          void this.projectIndexer.rebuildIndex();
+        }
       }),
     );
 
     this.registerEvent(
       this.app.vault.on("modify", (file) => {
         if (file instanceof TFile && file.extension === "md") {
-          void this.projectIndexer.indexFileContent(file);
+          this.scheduleFileReindex(file, true);
         }
       }),
     );
@@ -1040,6 +1069,11 @@ export default class ProjectForgePlugin extends Plugin {
     this.registerEvent(
       this.app.vault.on("rename", (file, oldPath) => {
         if (file instanceof TFile && file.extension === "md") {
+          const oldTimer = this.pendingFileIndexTimers.get(oldPath);
+          if (oldTimer !== undefined) {
+            clearTimeout(oldTimer);
+            this.pendingFileIndexTimers.delete(oldPath);
+          }
           void this.projectIndexer.handleRename(file, oldPath);
         }
       }),
@@ -1048,6 +1082,11 @@ export default class ProjectForgePlugin extends Plugin {
     this.registerEvent(
       this.app.vault.on("delete", (file) => {
         if (file instanceof TFile && file.extension === "md") {
+          const timer = this.pendingFileIndexTimers.get(file.path);
+          if (timer !== undefined) {
+            clearTimeout(timer);
+            this.pendingFileIndexTimers.delete(file.path);
+          }
           this.projectIndexer.removePath(file.path);
         }
       }),

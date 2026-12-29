@@ -107,10 +107,11 @@ export class GitHubIntegrationAdapter implements IntegrationAdapter {
     const items: ExternalWorkItem[] = [];
     for (const raw of res.json) {
       if (!isRecord(raw)) continue;
+      if ("pull_request" in raw && raw.pull_request !== undefined) continue;
       const number = raw.number;
       const title = typeof raw.title === "string" ? raw.title : "";
       const htmlUrl = typeof raw.html_url === "string" ? raw.html_url : "";
-      if (!title || !htmlUrl) continue;
+      if (!title || !/^https?:\/\//i.test(htmlUrl)) continue;
       const assignee =
         isRecord(raw.assignee) && typeof raw.assignee.login === "string"
           ? raw.assignee.login
@@ -297,6 +298,11 @@ export class GoogleDriveIntegrationAdapter implements IntegrationAdapter {
     if (!cleanId) {
       throw new Error("Google Drive folder ID is required.");
     }
+    if (!/^[A-Za-z0-9_-]+$/.test(cleanId)) {
+      throw new Error(
+        "Google Drive folder ID contains invalid characters. Expected alphanumeric, '-' or '_'.",
+      );
+    }
     const q = encodeURIComponent(`'${cleanId}' in parents and trashed = false`);
     const res = await context.http({
       url: `https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,webViewLink)&pageSize=25`,
@@ -317,7 +323,7 @@ export class GoogleDriveIntegrationAdapter implements IntegrationAdapter {
       const name = typeof raw.name === "string" ? raw.name : "";
       const link = typeof raw.webViewLink === "string" ? raw.webViewLink : "";
       const id = typeof raw.id === "string" ? raw.id : "";
-      if (!name || !link) continue;
+      if (!name || !/^https?:\/\//i.test(link)) continue;
       items.push({
         externalId: id,
         title: name,
@@ -393,8 +399,11 @@ export class SharePointIntegrationAdapter implements IntegrationAdapter {
       throw new Error("A Microsoft Graph session token is required.");
     }
     const cleanId = siteId.trim() || "root";
+    const sitePath = /^sites\/[^/]+$/i.test(cleanId)
+      ? `root:/${cleanId.split("/").map(encodeURIComponent).join("/")}:`
+      : encodeURIComponent(cleanId);
     const res = await context.http({
-      url: `https://graph.microsoft.com/v1.0/sites/${encodeURIComponent(cleanId)}/drive/root/children?$top=25`,
+      url: `https://graph.microsoft.com/v1.0/sites/${sitePath}/drive/root/children?$top=25`,
       headers: { Authorization: `Bearer ${context.token}` },
     });
     if (
@@ -412,7 +421,7 @@ export class SharePointIntegrationAdapter implements IntegrationAdapter {
       const name = typeof raw.name === "string" ? raw.name : "";
       const webUrl = typeof raw.webUrl === "string" ? raw.webUrl : "";
       const id = typeof raw.id === "string" ? raw.id : "";
-      if (!name || !webUrl) continue;
+      if (!name || !/^https?:\/\//i.test(webUrl)) continue;
       items.push({
         externalId: id,
         title: name,

@@ -64,7 +64,7 @@ export function formatLocalDateToIso(date: Date): string {
 /**
  * Formats a UTC Date into a `YYYY-MM-DD` string.
  */
-function formatUtcDateToIso(date: Date): string {
+export function formatUtcDateToIso(date: Date): string {
   const year = String(date.getUTCFullYear()).padStart(4, "0");
   const month = String(date.getUTCMonth() + 1).padStart(2, "0");
   const day = String(date.getUTCDate()).padStart(2, "0");

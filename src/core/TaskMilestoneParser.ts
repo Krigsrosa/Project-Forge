@@ -21,6 +21,14 @@ import {
   isValidIsoDate,
 } from "../utils/dates";
 import { isValidForgeId } from "../utils/identifiers";
+import {
+  buildIgnoredLineMask,
+  extractBalancedInlineFields,
+  findSafeLineByExplicitId,
+  getLineIndent,
+  sanitizeMarkdownInlineTitle,
+  stripBalancedInlineFields,
+} from "./MarkdownSectionUtils";
 
 const INLINE_FIELD_PATTERN = /\[([a-z_]+)::\s*([^\]]*)\]/gi;
 const WIKILINK_PATTERN = /\[\[([^\]|]+)(?:\|[^\]]+)?\]\]/g;
@@ -78,27 +86,30 @@ function parseInlineMetadata(rawText: string): ParsedInlineData {
   const fields: Record<string, string> = {};
   const relatedNotesSet = new Set<string>();
 
-  const withoutFields = rawText.replace(
-    INLINE_FIELD_PATTERN,
-    (_match, key: string, value: string) => {
-      const normalizedKey = key.trim().toLowerCase();
-      fields[normalizedKey] = value.trim();
-      return " ";
-    },
-  );
+  for (const field of extractBalancedInlineFields(rawText)) {
+    fields[field.key] = field.value;
+  }
 
+  const withoutFields = stripBalancedInlineFields(rawText);
+
+  let firstLinkLabel = "";
   const withoutLinks = withoutFields.replace(
     WIKILINK_PATTERN,
-    (_match, target: string) => {
+    (match, target: string) => {
       const cleaned = target.trim();
       if (cleaned.length > 0) {
         relatedNotesSet.add(cleaned);
+        if (!firstLinkLabel) {
+          const aliasMatch = /\|([^\]]+)\]\]$/.exec(match);
+          firstLinkLabel = (aliasMatch?.[1] ?? cleaned).trim();
+        }
       }
       return " ";
     },
   );
 
-  const cleanTitle = withoutLinks.replace(/\s+/g, " ").trim();
+  const cleanTitle =
+    withoutLinks.replace(/\s+/g, " ").trim() || firstLinkLabel;
   return {
     cleanTitle,
     fields,
@@ -447,7 +458,8 @@ export function serializeTaskLine(
 ): string {
   const checkbox =
     task.status === "done" ? "x" : task.status === "cancelled" ? "-" : " ";
-  const parts: string[] = [`- [${checkbox}] ${task.title.trim()}`];
+  const safeTitle = sanitizeMarkdownInlineTitle(task.title);
+  const parts: string[] = [`- [${checkbox}] ${safeTitle}`];
 
   parts.push(`[id:: ${task.id}]`);
   if (task.status !== "todo" && task.status !== "done") {
@@ -556,7 +568,8 @@ export function serializeMilestoneLine(
   milestone: Omit<MilestoneRecord, "lineIndex" | "hasExplicitId">,
 ): string {
   const checkbox = milestone.status === "achieved" ? "x" : " ";
-  const parts: string[] = [`- [${checkbox}] ${milestone.title.trim()}`];
+  const safeTitle = sanitizeMarkdownInlineTitle(milestone.title);
+  const parts: string[] = [`- [${checkbox}] ${safeTitle}`];
 
   parts.push(`[id:: ${milestone.id}]`);
   if (milestone.status !== "planned" && milestone.status !== "achieved") {
@@ -587,13 +600,7 @@ export function serializeMilestoneLine(
 }
 
 function findLineByExplicitId(lines: readonly string[], id: string): number {
-  const tokenPattern = new RegExp(`\\[id::\\s*${id}\\s*\\]`, "i");
-  for (let i = 0; i < lines.length; i++) {
-    if (tokenPattern.test(lines[i] ?? "")) {
-      return i;
-    }
-  }
-  return -1;
+  return findSafeLineByExplicitId(lines, id);
 }
 
 function findSectionInsertIndex(
@@ -725,12 +732,22 @@ export function deleteTaskFromMarkdown(
 
   lines.splice(targetIndex, 1);
 
-  // Clean up any dangling dependency references to `taskId` in remaining lines
+  // Clean up dangling dependency and WBS parent references to `taskId` only on
+  // actual task lines outside frontmatter and fenced code blocks, preserving
+  // leading indentation on subtasks.
+  const ignored = buildIgnoredLineMask(lines);
   const dependsPattern = /\[depends::\s*([^\]]+)\]/gi;
+  const parentPattern = new RegExp(
+    `\\[parent::\\s*${taskId.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*\\]`,
+    "gi",
+  );
   for (let i = 0; i < lines.length; i++) {
+    if (ignored[i]) continue;
     const line = lines[i] ?? "";
-    if (!line.includes(taskId)) continue;
-    lines[i] = line
+    if (!TASK_LINE_PATTERN.test(line) || !line.includes(taskId)) continue;
+    const indent = getLineIndent(line);
+    const body = line.slice(indent.length);
+    const cleanedBody = body
       .replace(dependsPattern, (_match, depsRaw: string) => {
         const remaining = parseListField(depsRaw, /[,;\s]+/).filter(
           (dep) => dep !== taskId,
@@ -739,8 +756,10 @@ export function deleteTaskFromMarkdown(
           ? `[depends:: ${remaining.join(", ")}]`
           : "";
       })
+      .replace(parentPattern, "")
       .replace(/\s{2,}/g, " ")
       .trimEnd();
+    lines[i] = `${indent}${cleanedBody}`;
   }
 
   return { content: lines.join(newline), deleted: true };

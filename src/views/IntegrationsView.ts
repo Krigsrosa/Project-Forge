@@ -11,6 +11,7 @@ import type {
   IntegrationConnectionResult,
 } from "../integrations/IntegrationAdapter";
 import type ProjectForgePlugin from "../main";
+import { safeExternalHref } from "./ViewHelpers";
 import {
   EXTERNAL_LINK_KINDS,
   EXTERNAL_PROVIDER_IDS,
@@ -381,16 +382,25 @@ export class IntegrationsView extends ItemView {
       cls: "project-forge-link-card-title",
     });
 
-    const anchor = titleGroup.createEl("a", {
-      text: link.label,
-      cls: "project-forge-external-anchor",
-      attr: {
-        href: link.url,
-        target: "_blank",
-        rel: "noopener noreferrer",
-      },
-    });
-    anchor.setAttribute("title", link.url);
+    const safeHref = safeExternalHref(link.url);
+    if (safeHref) {
+      const anchor = titleGroup.createEl("a", {
+        text: link.label,
+        cls: "project-forge-external-anchor",
+        attr: {
+          href: safeHref,
+          target: "_blank",
+          rel: "noopener noreferrer",
+        },
+      });
+      anchor.setAttribute("title", safeHref);
+    } else {
+      titleGroup.createSpan({
+        text: link.label,
+        cls: "project-forge-muted",
+        attr: { title: "Blocked unsafe URL scheme" },
+      });
+    }
 
     const badges = topRow.createDiv({ cls: "project-forge-badge-group" });
     badges.createSpan({
@@ -810,12 +820,13 @@ export class IntegrationsView extends ItemView {
           cls: "project-forge-fetched-item-row",
         });
         const info = row.createDiv({ cls: "project-forge-fetched-item-info" });
-        if (item.url) {
+        const safeItemHref = safeExternalHref(item.url);
+        if (safeItemHref) {
           info.createEl("a", {
             text: item.title,
             cls: "project-forge-external-anchor",
             attr: {
-              href: item.url,
+              href: safeItemHref,
               target: "_blank",
               rel: "noopener noreferrer",
             },

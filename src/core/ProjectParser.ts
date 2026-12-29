@@ -9,7 +9,7 @@ import type {
 } from "../models/types";
 import {
   compareIsoDates,
-  formatLocalDateToIso,
+  formatUtcDateToIso,
   isValidIsoDate,
 } from "../utils/dates";
 import { isValidForgeId } from "../utils/identifiers";
@@ -108,7 +108,9 @@ export function coerceFrontmatterDate(value: unknown): string | null {
     return isValidIsoDate(trimmed) ? trimmed : null;
   }
   if (value instanceof Date && !Number.isNaN(value.getTime())) {
-    return formatLocalDateToIso(value);
+    // YAML parsers construct unquoted YYYY-MM-DD dates at UTC midnight;
+    // using UTC getters avoids off-by-one shifts in UTC-negative timezones.
+    return formatUtcDateToIso(value);
   }
   return null;
 }

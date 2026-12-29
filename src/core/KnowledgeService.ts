@@ -27,6 +27,7 @@ import {
   isValidForgeId,
 } from "../utils/identifiers";
 import { normalizeFolderPath, parseOptionList } from "../utils/validation";
+import { normalizeNotePathList } from "./MarkdownSectionUtils";
 import {
   appendRelatedNoteToMarkdown,
   buildKnowledgeTimeline,
@@ -932,9 +933,7 @@ function normalizeOptionalDate(
 }
 
 function normalizeNotes(notes: readonly string[]): string[] {
-  return parseOptionList(notes.join(",")).map((note) =>
-    note.replace(/^\[\[|\]\]$/g, "").trim(),
-  );
+  return normalizeNotePathList(notes);
 }
 
 function normalizeTaskRefs(taskIds: readonly string[]): string[] {

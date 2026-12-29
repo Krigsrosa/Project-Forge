@@ -18,6 +18,7 @@ import {
 } from "../utils/dates";
 import { generateTaskId, isValidForgeId } from "../utils/identifiers";
 import { isValidProgress, parseOptionList } from "../utils/validation";
+import { normalizeNotePathList } from "./MarkdownSectionUtils";
 import type { ProjectIndexer } from "./ProjectIndexer";
 import {
   computeProjectProgressSummary,
@@ -484,9 +485,7 @@ function normalizeDependencies(
 }
 
 function normalizeNotes(notes: readonly string[]): string[] {
-  return parseOptionList(notes.join(",")).map((note) =>
-    note.replace(/^\[\[|\]\]$/g, "").trim(),
-  );
+  return normalizeNotePathList(notes);
 }
 
 function normalizeParentTaskId(
