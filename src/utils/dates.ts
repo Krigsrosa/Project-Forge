@@ -160,3 +160,102 @@ export function isValidDateRange(
   }
   return true;
 }
+
+/**
+ * Working-day calendar configuration for Gantt, CPM, and cascade scheduling.
+ */
+export interface WorkingCalendar {
+  /** Days of week considered working days (0 = Sun .. 6 = Sat). Default Mon-Fri [1,2,3,4,5]. */
+  workingDays: readonly number[];
+  /** Explicit holiday ISO dates (`YYYY-MM-DD`) excluded from working days. */
+  holidays: readonly string[];
+}
+
+export const DEFAULT_WORKING_CALENDAR: WorkingCalendar = {
+  workingDays: [1, 2, 3, 4, 5],
+  holidays: [],
+};
+
+export function isWorkingDay(
+  isoDate: string,
+  calendar: WorkingCalendar = DEFAULT_WORKING_CALENDAR,
+): boolean {
+  const dow = getIsoDayOfWeek(isoDate);
+  if (!calendar.workingDays.includes(dow)) {
+    return false;
+  }
+  return !calendar.holidays.includes(isoDate);
+}
+
+/**
+ * Snaps a date forward (or backward if `direction === -1`) to the nearest
+ * working day according to `calendar`.
+ */
+export function snapToWorkingDay(
+  isoDate: string,
+  calendar: WorkingCalendar = DEFAULT_WORKING_CALENDAR,
+  direction: 1 | -1 = 1,
+): string {
+  if (calendar.workingDays.length === 0) return isoDate;
+  let cursor = isoDate;
+  for (let guard = 0; guard < 366; guard++) {
+    if (isWorkingDay(cursor, calendar)) {
+      return cursor;
+    }
+    cursor = addIsoDays(cursor, direction);
+  }
+  return isoDate;
+}
+
+/**
+ * Shifts `isoDate` by `deltaWorkingDays` working days, skipping non-working
+ * days and configured holidays.
+ */
+export function addWorkingDays(
+  isoDate: string,
+  deltaWorkingDays: number,
+  calendar: WorkingCalendar = DEFAULT_WORKING_CALENDAR,
+): string {
+  if (calendar.workingDays.length === 0 || deltaWorkingDays === 0) {
+    return addIsoDays(isoDate, deltaWorkingDays);
+  }
+  const step: 1 | -1 = deltaWorkingDays > 0 ? 1 : -1;
+  let remaining = Math.abs(Math.trunc(deltaWorkingDays));
+  let cursor = isoDate;
+  let guard = 0;
+  while (remaining > 0 && guard < 3660) {
+    cursor = addIsoDays(cursor, step);
+    guard += 1;
+    if (isWorkingDay(cursor, calendar)) {
+      remaining -= 1;
+    }
+  }
+  return cursor;
+}
+
+/**
+ * Counts working days elapsed from `startIso` to `endIso` (signed).
+ */
+export function diffWorkingDays(
+  startIso: string,
+  endIso: string,
+  calendar: WorkingCalendar = DEFAULT_WORKING_CALENDAR,
+): number {
+  if (calendar.workingDays.length === 0) {
+    return diffIsoDays(startIso, endIso);
+  }
+  const cmp = compareIsoDates(startIso, endIso);
+  if (cmp === 0) return 0;
+  const step: 1 | -1 = cmp < 0 ? 1 : -1;
+  let cursor = startIso;
+  let count = 0;
+  let guard = 0;
+  while (cursor !== endIso && guard < 3660) {
+    cursor = addIsoDays(cursor, step);
+    guard += 1;
+    if (isWorkingDay(cursor, calendar)) {
+      count += step;
+    }
+  }
+  return count;
+}

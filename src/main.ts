@@ -9,6 +9,7 @@ import { MilestoneService } from "./core/MilestoneService";
 import { ProjectIndexer } from "./core/ProjectIndexer";
 import { ProjectService } from "./core/ProjectService";
 import { TaskService } from "./core/TaskService";
+import { formatTimerClock, TimerService } from "./core/TimerService";
 import { createBuiltInIntegrationAdapters } from "./integrations/adapters";
 import { CredentialStore } from "./integrations/CredentialStore";
 import { ExternalLinkService } from "./integrations/ExternalLinkService";
@@ -115,6 +116,8 @@ export default class ProjectForgePlugin extends Plugin {
   externalLinkService!: ExternalLinkService;
   integrationRegistry!: IntegrationRegistry;
   knowledgeAutomationService!: KnowledgeAutomationService;
+  timerService!: TimerService;
+  private timerStatusBarEl: HTMLElement | null = null;
   private readonly pendingFileIndexTimers = new Map<
     string,
     ReturnType<typeof setTimeout>
@@ -180,6 +183,21 @@ export default class ProjectForgePlugin extends Plugin {
       this.taskService,
       () => this.settings,
     );
+    this.timerStatusBarEl = this.addStatusBarItem();
+    this.timerStatusBarEl.addClass("project-forge-timer-status");
+    this.timerStatusBarEl.addEventListener("click", () => {
+      void this.stopActiveTimer();
+    });
+    this.timerService = new TimerService(this.taskService, (state, elapsedSec) => {
+      if (!this.timerStatusBarEl) return;
+      if (!state) {
+        this.timerStatusBarEl.setText("");
+        return;
+      }
+      this.timerStatusBarEl.setText(
+        `⏱ ${state.taskTitle.slice(0, 24)} · ${formatTimerClock(elapsedSec)}`,
+      );
+    });
 
     this.registerView(
       PROJECT_FORGE_VIEW_TYPE,
@@ -497,6 +515,14 @@ export default class ProjectForgePlugin extends Plugin {
     });
 
     this.addCommand({
+      id: "stop-active-timer",
+      name: "Stop active task timer and log hours",
+      callback: () => {
+        void this.stopActiveTimer();
+      },
+    });
+
+    this.addCommand({
       id: "open-project-forge",
       name: "Open Project Forge overview",
       callback: () => {
@@ -528,6 +554,7 @@ export default class ProjectForgePlugin extends Plugin {
   }
 
   onunload(): void {
+    this.timerService?.dispose();
     for (const timer of this.pendingFileIndexTimers.values()) {
       clearTimeout(timer);
     }
@@ -558,6 +585,27 @@ export default class ProjectForgePlugin extends Plugin {
 
   openQuickCaptureModal(): void {
     new QuickCaptureModal(this.app, this).open();
+  }
+
+  async toggleTaskTimer(task: TaskRecord, usePomodoro = false): Promise<void> {
+    if (this.timerService.isRunningFor(task.id)) {
+      await this.stopActiveTimer();
+      return;
+    }
+    const pomodoro = usePomodoro ? this.settings.pomodoroFocusMinutes : null;
+    await this.timerService.start(task, pomodoro);
+    new Notice(`Timer started for "${task.title}".`);
+  }
+
+  async stopActiveTimer(): Promise<void> {
+    const result = await this.timerService.stop();
+    if (!result) {
+      new Notice("No active task timer.");
+      return;
+    }
+    new Notice(
+      `Stopped timer: logged ${result.loggedHours}h to "${result.taskTitle}".`,
+    );
   }
 
   async openMyDayView(): Promise<void> {

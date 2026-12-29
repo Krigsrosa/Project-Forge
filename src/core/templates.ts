@@ -1,4 +1,6 @@
 import type { ProjectTemplate } from "../models/types";
+import { addIsoDays, isValidIsoDate } from "../utils/dates";
+import { generateTaskId } from "../utils/identifiers";
 
 export const BUILTIN_PROJECT_TEMPLATES: readonly ProjectTemplate[] = [
   {
@@ -270,7 +272,37 @@ export function renderTemplateBody(
     project_id: context.project_id ?? "",
   };
 
-  return templateBody.replace(
+  const symbolIds = new Map<string, string>();
+  const resolveSymbolId = (key: string): string => {
+    const existing = symbolIds.get(key);
+    if (existing) return existing;
+    const created = generateTaskId();
+    symbolIds.set(key, created);
+    return created;
+  };
+
+  // Resolve relative date placeholders like `{{start+7d}}`, `{{start-3d}}`, `{{end-14d}}`
+  // and symbolic task IDs like `{{id:design}}` for dependencies/WBS in templates.
+  const withDynamic = templateBody
+    .replace(
+      /\{\{\s*(start|end)\s*([+-]\d+)d\s*\}\}/gi,
+      (match, anchor: string, offsetRaw: string) => {
+        const base =
+          anchor.toLowerCase() === "start"
+            ? context.start_date
+            : context.end_date;
+        const offset = Number(offsetRaw);
+        if (base && isValidIsoDate(base) && Number.isFinite(offset)) {
+          return addIsoDays(base, offset);
+        }
+        return match;
+      },
+    )
+    .replace(/\{\{\s*id:([a-z0-9_-]+)\s*\}\}/gi, (_m, key: string) =>
+      resolveSymbolId(key.toLowerCase()),
+    );
+
+  return withDynamic.replace(
     /\{\{\s*([a-z_]+)\s*\}\}/g,
     (match, key: string) => {
       if (Object.prototype.hasOwnProperty.call(tokens, key)) {

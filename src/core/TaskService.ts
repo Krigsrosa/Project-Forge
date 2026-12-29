@@ -22,6 +22,10 @@ import { isValidProgress } from "../utils/validation";
 import { normalizeNotePathList } from "./MarkdownSectionUtils";
 import type { ProjectIndexer } from "./ProjectIndexer";
 import { sanitizeFileName } from "./ProjectParser";
+import {
+  computeNextOccurrence,
+  parseRecurrenceRule,
+} from "./RecurrenceEngine";
 import { buildTaskNoteMarkdown } from "./TaskNoteParser";
 import {
   computeProjectProgressSummary,
@@ -180,6 +184,22 @@ export class TaskService {
       actualHours,
       baselineStartDate,
       baselineDueDate,
+      recurrence:
+        updates.recurrence !== undefined
+          ? updates.recurrence
+          : (existing.recurrence ?? null),
+      startedDate:
+        updates.startedDate !== undefined
+          ? updates.startedDate
+          : status === "in-progress" && !existing.startedDate
+            ? todayIso
+            : (existing.startedDate ?? null),
+      cost:
+        updates.cost !== undefined ? updates.cost : (existing.cost ?? null),
+      actualCost:
+        updates.actualCost !== undefined
+          ? updates.actualCost
+          : (existing.actualCost ?? null),
     };
 
     const updatedMarkdown = await this.markdownRepo.processMarkdown(
@@ -326,6 +346,22 @@ export class TaskService {
       actualHours,
       baselineStartDate,
       baselineDueDate,
+      recurrence:
+        updates.recurrence !== undefined
+          ? updates.recurrence
+          : (existing.recurrence ?? null),
+      startedDate:
+        updates.startedDate !== undefined
+          ? updates.startedDate
+          : status === "in-progress" && !existing.startedDate
+            ? todayIso
+            : (existing.startedDate ?? null),
+      cost:
+        updates.cost !== undefined ? updates.cost : (existing.cost ?? null),
+      actualCost:
+        updates.actualCost !== undefined
+          ? updates.actualCost
+          : (existing.actualCost ?? null),
     };
 
     const updatedMarkdown = await this.markdownRepo.processMarkdown(
@@ -356,7 +392,7 @@ export class TaskService {
     }
 
     const nextStatus: TaskStatus = existing.status === "done" ? "todo" : "done";
-    return this.updateTask(
+    const updated = await this.updateTask(
       projectId,
       taskId,
       {
@@ -366,6 +402,39 @@ export class TaskService {
       },
       todayIso,
     );
+
+    // Feature B.8: Spawn next instance when completing a recurring task
+    if (nextStatus === "done" && existing.recurrence) {
+      const rule = parseRecurrenceRule(existing.recurrence);
+      if (rule) {
+        const settings = this.getSettings();
+        const calendar = {
+          workingDays: settings.workingDays,
+          holidays: settings.holidays,
+        };
+        const anchorDue = existing.dueDate ?? todayIso;
+        const nextDue = computeNextOccurrence(anchorDue, rule, calendar);
+        const nextStart = existing.startDate
+          ? computeNextOccurrence(existing.startDate, rule, calendar)
+          : null;
+        await this.createTask(projectId, {
+          title: existing.title,
+          description: existing.description,
+          status: "todo",
+          category: existing.category,
+          priority: existing.priority,
+          startDate: nextStart,
+          dueDate: nextDue,
+          owner: existing.owner,
+          estimatedHours: existing.estimatedHours ?? null,
+          cost: existing.cost ?? null,
+          recurrence: existing.recurrence,
+          relatedNotes: existing.relatedNotes,
+        });
+      }
+    }
+
+    return updated;
   }
 
   async deleteTask(projectId: string, taskId: string): Promise<boolean> {
@@ -444,7 +513,7 @@ export class TaskService {
     );
     const created = await createFile(tasksFolder, fileName, markdown);
 
-    await this.markdownRepo.processContent(file, (content) => {
+    await this.markdownRepo.processMarkdown(file, (content) => {
       const removed = deleteTaskFromMarkdown(
         content,
         existing.id,
