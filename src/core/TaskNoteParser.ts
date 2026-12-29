@@ -156,7 +156,7 @@ export function buildTaskNoteMarkdown(
     `project: ${yamlStr(`[[${projectFilePath.replace(/\.md$/i, "")}|${projectName}]]`)}`,
     `title: ${yamlStr(task.title)}`,
     `status: ${yamlStr(task.status)}`,
-    `category: ${yamlStr(task.category)}`,
+    `category: ${yamlStr(task.category ?? "task")}`,
     `priority: ${yamlStr(task.priority)}`,
     `progress: ${Math.round(task.progress)}`,
   ];

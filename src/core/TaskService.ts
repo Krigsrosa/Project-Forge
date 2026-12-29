@@ -184,22 +184,15 @@ export class TaskService {
       actualHours,
       baselineStartDate,
       baselineDueDate,
-      recurrence:
-        updates.recurrence !== undefined
-          ? updates.recurrence
-          : (existing.recurrence ?? null),
+      recurrence: input.recurrence ?? null,
       startedDate:
-        updates.startedDate !== undefined
-          ? updates.startedDate
-          : status === "in-progress" && !existing.startedDate
+        input.startedDate !== undefined
+          ? input.startedDate
+          : status === "in-progress"
             ? todayIso
-            : (existing.startedDate ?? null),
-      cost:
-        updates.cost !== undefined ? updates.cost : (existing.cost ?? null),
-      actualCost:
-        updates.actualCost !== undefined
-          ? updates.actualCost
-          : (existing.actualCost ?? null),
+            : null,
+      cost: input.cost ?? null,
+      actualCost: input.actualCost ?? null,
     };
 
     const updatedMarkdown = await this.markdownRepo.processMarkdown(
