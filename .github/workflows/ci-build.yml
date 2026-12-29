@@ -1,0 +1,51 @@
+name: CI & Build Plugin
+
+on:
+  push:
+    branches: ["main", "new_feats", "**"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Typecheck, Lint, Test & Build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript typecheck
+        run: npm run typecheck
+
+      - name: ESLint check
+        run: npm run lint
+
+      - name: Run unit tests (Vitest)
+        run: npm test
+
+      - name: Build production bundle
+        run: npm run build
+
+      - name: Upload compiled Obsidian plugin artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: project-forge-plugin-${{ github.ref_name }}
+          path: |
+            main.js
+            manifest.json
+            styles.css
+          retention-days: 30
