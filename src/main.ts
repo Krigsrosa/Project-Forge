@@ -1,7 +1,9 @@
 import { addIcon, Notice, Plugin, TFile, type WorkspaceLeaf } from "obsidian";
 import { KnowledgeAutomationService } from "./automation/KnowledgeAutomationService";
 import { AdvancedPmService } from "./core/AdvancedPmService";
+import { serializeProjectCanvas } from "./core/CanvasExporter";
 import { EventBus } from "./core/EventBus";
+import { generateObsidianBaseYaml } from "./core/ObsidianInterop";
 import { KnowledgeService } from "./core/KnowledgeService";
 import { MilestoneService } from "./core/MilestoneService";
 import { ProjectIndexer } from "./core/ProjectIndexer";
@@ -68,6 +70,9 @@ import {
   PROJECT_MILESTONES_VIEW_TYPE,
 } from "./views/MilestoneListView";
 import { MilestoneModal } from "./views/MilestoneModal";
+import { registerProjectForgeCodeBlock } from "./views/CodeBlockRenderer";
+import { MyDayView, PROJECT_MY_DAY_VIEW_TYPE } from "./views/MyDayView";
+import { QuickCaptureModal } from "./views/QuickCaptureModal";
 import { MoveRelatedNotesModal } from "./views/MoveRelatedNotesModal";
 import {
   PortfolioView,
@@ -228,6 +233,11 @@ export default class ProjectForgePlugin extends Plugin {
       PROJECT_AUTOMATION_VIEW_TYPE,
       (leaf: WorkspaceLeaf) => new AutomationView(leaf, this),
     );
+    this.registerView(
+      PROJECT_MY_DAY_VIEW_TYPE,
+      (leaf: WorkspaceLeaf) => new MyDayView(leaf, this),
+    );
+    registerProjectForgeCodeBlock(this);
 
     this.addRibbonIcon(PROJECT_EXPLORER_ICON, "Open Project Explorer", () => {
       void this.openProjectExplorer();
@@ -455,6 +465,38 @@ export default class ProjectForgePlugin extends Plugin {
     });
 
     this.addCommand({
+      id: "open-my-day-view",
+      name: "Open My Day & Weekly Focus",
+      callback: () => {
+        void this.openMyDayView();
+      },
+    });
+
+    this.addCommand({
+      id: "quick-capture-task",
+      name: "Quick capture task (natural syntax)",
+      callback: () => {
+        this.openQuickCaptureModal();
+      },
+    });
+
+    this.addCommand({
+      id: "export-project-canvas",
+      name: "Export project map to Obsidian Canvas (.canvas)",
+      callback: () => {
+        void this.exportActiveProjectCanvas();
+      },
+    });
+
+    this.addCommand({
+      id: "generate-obsidian-base",
+      name: "Generate Obsidian Base (.base) for projects",
+      callback: () => {
+        void this.generateProjectsObsidianBase();
+      },
+    });
+
+    this.addCommand({
       id: "open-project-forge",
       name: "Open Project Forge overview",
       callback: () => {
@@ -512,6 +554,61 @@ export default class ProjectForgePlugin extends Plugin {
 
   openNewProjectWizard(): void {
     new ProjectModal(this.app, this).open();
+  }
+
+  openQuickCaptureModal(): void {
+    new QuickCaptureModal(this.app, this).open();
+  }
+
+  async openMyDayView(): Promise<void> {
+    const { workspace } = this.app;
+    const existing = workspace.getLeavesOfType(PROJECT_MY_DAY_VIEW_TYPE);
+    const leaf = existing[0] ?? workspace.getLeaf("tab");
+    await leaf.setViewState({ type: PROJECT_MY_DAY_VIEW_TYPE, active: true });
+    workspace.revealLeaf(leaf);
+  }
+
+  async exportActiveProjectCanvas(projectId?: string): Promise<void> {
+    const project = projectId
+      ? this.projectService.getProjectById(projectId)
+      : this.projectService.getProjects()[0] ?? null;
+    if (!project) {
+      new Notice("No project available to export to Canvas.");
+      return;
+    }
+    const json = serializeProjectCanvas({
+      project,
+      tasks: this.taskService.getTasksByProject(project.id),
+      milestones: this.milestoneService.getMilestonesByProject(project.id),
+      decisions: this.knowledgeService.getDecisions(project.id),
+      risks: this.advancedPmService.getRisksByProject(project.id),
+      relatedNotePaths: project.relatedNotePaths,
+    });
+    const baseName = `${project.name.replace(/[\\/:*?"<>|]/g, "-")} Map`;
+    const folder = project.folderPath;
+    const filePath = folder ? `${folder}/${baseName}.canvas` : `${baseName}.canvas`;
+    const existing = this.app.vault.getAbstractFileByPath(filePath);
+    if (existing instanceof TFile) {
+      await this.app.vault.modify(existing, json);
+    } else {
+      await this.app.vault.create(filePath, json);
+    }
+    new Notice(`Exported Canvas map to ${filePath}`);
+  }
+
+  async generateProjectsObsidianBase(): Promise<void> {
+    const yaml = generateObsidianBaseYaml(this.settings);
+    const folder = this.settings.defaultProjectFolder;
+    const filePath = folder
+      ? `${folder}/Project Forge.base`
+      : "Project Forge.base";
+    const existing = this.app.vault.getAbstractFileByPath(filePath);
+    if (existing instanceof TFile) {
+      await this.app.vault.modify(existing, yaml);
+    } else {
+      await this.app.vault.create(filePath, yaml);
+    }
+    new Notice(`Generated Obsidian Base at ${filePath}`);
   }
 
   openEditProjectModal(project: ProjectRecord): void {

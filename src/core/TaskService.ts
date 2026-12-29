@@ -12,14 +12,17 @@ import type {
 } from "../models/types";
 import type { MarkdownRepository } from "../storage/MarkdownRepository";
 import {
+  addIsoDays,
   formatLocalDateToIso,
   isValidDateRange,
   isValidIsoDate,
 } from "../utils/dates";
 import { generateTaskId, isValidForgeId } from "../utils/identifiers";
-import { isValidProgress, parseOptionList } from "../utils/validation";
+import { isValidProgress } from "../utils/validation";
 import { normalizeNotePathList } from "./MarkdownSectionUtils";
 import type { ProjectIndexer } from "./ProjectIndexer";
+import { sanitizeFileName } from "./ProjectParser";
+import { buildTaskNoteMarkdown } from "./TaskNoteParser";
 import {
   computeProjectProgressSummary,
   deleteTaskFromMarkdown,
@@ -405,6 +408,89 @@ export class TaskService {
       project?.filePath ?? "",
       newLeaf,
     );
+  }
+
+  /**
+   * Promotes an inline task to a standalone Task-per-Note file (`type: task`,
+   * `project_id: pf-*`, `project_forge_id: pft-*`) under `<projectFolder>/tasks/`
+   * while removing the inline checklist line to keep a single source of truth.
+   */
+  async promoteTaskToNote(
+    projectId: string,
+    taskId: string,
+    createFile: (
+      folder: string,
+      fileName: string,
+      content: string,
+    ) => Promise<{ path: string }>,
+  ): Promise<string> {
+    const { project, file } = this.requireProjectFile(projectId);
+    const existing = this.getTaskById(projectId, taskId);
+    if (!existing) {
+      throw new Error(`Task "${taskId}" not found.`);
+    }
+    if (existing.storageMode === "note" && existing.noteFilePath) {
+      return existing.noteFilePath;
+    }
+
+    const tasksFolder = project.folderPath
+      ? `${project.folderPath}/tasks`
+      : "Tasks";
+    const fileName = sanitizeFileName(`${existing.title} (${existing.id})`);
+    const markdown = buildTaskNoteMarkdown(
+      existing,
+      project.name,
+      project.filePath,
+    );
+    const created = await createFile(tasksFolder, fileName, markdown);
+
+    await this.markdownRepo.processContent(file, (content) => {
+      const removed = deleteTaskFromMarkdown(
+        content,
+        existing.id,
+        existing.lineIndex,
+      );
+      return removed.content;
+    });
+    await this.indexer.rebuildIndex();
+    return created.path;
+  }
+
+  /**
+   * Applies bulk updates (status, priority, owner, category, or date shift)
+   * across multiple tasks.
+   */
+  async bulkUpdateTasks(
+    items: ReadonlyArray<{ projectId: string; taskId: string }>,
+    updates: {
+      status?: TaskRecord["status"];
+      priority?: string;
+      owner?: string;
+      category?: TaskRecord["category"];
+      shiftDays?: number;
+    },
+  ): Promise<number> {
+    let updatedCount = 0;
+    for (const { projectId, taskId } of items) {
+      const existing = this.getTaskById(projectId, taskId);
+      if (!existing) continue;
+      const patch: UpdateTaskInput = {};
+      if (updates.status !== undefined) patch.status = updates.status;
+      if (updates.priority !== undefined) patch.priority = updates.priority;
+      if (updates.owner !== undefined) patch.owner = updates.owner;
+      if (updates.category !== undefined) patch.category = updates.category;
+      if (updates.shiftDays && updates.shiftDays !== 0) {
+        if (existing.startDate) {
+          patch.startDate = addIsoDays(existing.startDate, updates.shiftDays);
+        }
+        if (existing.dueDate) {
+          patch.dueDate = addIsoDays(existing.dueDate, updates.shiftDays);
+        }
+      }
+      await this.updateTask(projectId, taskId, patch);
+      updatedCount += 1;
+    }
+    return updatedCount;
   }
 
   private requireProjectFile(projectId: string) {

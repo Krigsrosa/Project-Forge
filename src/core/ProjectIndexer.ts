@@ -29,6 +29,7 @@ import {
   parseMilestonesFromMarkdown,
   parseTasksFromMarkdown,
 } from "./TaskMilestoneParser";
+import { parseTaskFromNoteFrontmatter } from "./TaskNoteParser";
 
 /**
  * Ephemeral, 100% reconstructable in-memory index of all recognized Project
@@ -56,6 +57,7 @@ export class ProjectIndexer {
   private readonly changeLogByProjectId = new Map<string, ChangeLogEntry[]>();
   private readonly linksByProjectId = new Map<string, ExternalLinkRecord[]>();
   private readonly duplicateProjectIds = new Map<string, string[]>();
+  private readonly noteTasksByPath = new Map<string, TaskRecord>();
   private rebuildGeneration = 0;
 
   constructor(
@@ -89,6 +91,8 @@ export class ProjectIndexer {
     const nextChangeLogByProjectId = new Map<string, ChangeLogEntry[]>();
     const nextLinksByProjectId = new Map<string, ExternalLinkRecord[]>();
     const nextDuplicateIds = new Map<string, string[]>();
+    const nextNoteTasksByPath = new Map<string, TaskRecord>();
+    const settings = this.getSettings();
 
     for (const file of files) {
       if (generation !== this.rebuildGeneration) {
@@ -101,6 +105,16 @@ export class ProjectIndexer {
         reverseLinksMap,
       );
       if (!parsed) {
+        const fm = this.repository.readFrontmatter(file);
+        const noteTask = parseTaskFromNoteFrontmatter(
+          normalizeFolderPath(file.path),
+          file.basename,
+          fm,
+          settings.defaultPriority,
+        );
+        if (noteTask) {
+          nextNoteTasksByPath.set(normalizeFolderPath(file.path), noteTask);
+        }
         continue;
       }
       const {
@@ -174,6 +188,8 @@ export class ProjectIndexer {
     for (const [k, v] of nextLinksByProjectId) this.linksByProjectId.set(k, v);
     this.duplicateProjectIds.clear();
     for (const [k, v] of nextDuplicateIds) this.duplicateProjectIds.set(k, v);
+    this.noteTasksByPath.clear();
+    for (const [k, v] of nextNoteTasksByPath) this.noteTasksByPath.set(k, v);
 
     const projects = this.getAllProjects();
     this.eventBus.emit("projects:changed", { count: projects.length });
@@ -249,8 +265,12 @@ export class ProjectIndexer {
     const normalizedPath = normalizeFolderPath(filePath);
     const existing = this.byPath.get(normalizedPath);
     this.frontmatterByPath.delete(normalizedPath);
+    const hadNoteTask = this.noteTasksByPath.delete(normalizedPath);
     if (!existing) {
-      return false;
+      if (hadNoteTask) {
+        this.eventBus.emit("projects:changed", { count: this.byPath.size });
+      }
+      return hadNoteTask;
     }
 
     this.byPath.delete(normalizedPath);
@@ -329,7 +349,16 @@ export class ProjectIndexer {
   }
 
   getTasksByProjectId(projectId: string): TaskRecord[] {
-    return [...(this.tasksByProjectId.get(projectId) ?? [])];
+    const inlineTasks = this.tasksByProjectId.get(projectId) ?? [];
+    const merged: TaskRecord[] = [...inlineTasks];
+    const seenIds = new Set(inlineTasks.map((t) => t.id));
+    for (const noteTask of this.noteTasksByPath.values()) {
+      if (noteTask.projectId === projectId && !seenIds.has(noteTask.id)) {
+        merged.push(noteTask);
+        seenIds.add(noteTask.id);
+      }
+    }
+    return merged;
   }
 
   getAllTasks(): TaskRecord[] {

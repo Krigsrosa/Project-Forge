@@ -29,6 +29,7 @@ import {
   sanitizeMarkdownInlineTitle,
   stripBalancedInlineFields,
 } from "./MarkdownSectionUtils";
+import { parseObsidianTasksEmoji } from "./ObsidianInterop";
 
 const INLINE_FIELD_PATTERN = /\[([a-z_]+)::\s*([^\]]*)\]/gi;
 const WIKILINK_PATTERN = /\[\[([^\]|]+)(?:\|[^\]]+)?\]\]/g;
@@ -237,7 +238,10 @@ export function parseTasksFromMarkdown(
 
     const checkChar = match[2]!.toLowerCase();
     const rawRest = match[3]!;
-    const { cleanTitle, fields, relatedNotes } = parseInlineMetadata(rawRest);
+    const emojiMeta = parseObsidianTasksEmoji(rawRest);
+    const { cleanTitle, fields, relatedNotes } = parseInlineMetadata(
+      emojiMeta.cleanedText,
+    );
 
     if (cleanTitle.length === 0) {
       continue;
@@ -263,12 +267,17 @@ export function parseTasksFromMarkdown(
       status = "todo";
     }
 
-    const priority = fields.priority?.trim() || defaultPriority;
-    const startDate = isValidIsoDate(fields.start) ? fields.start.trim() : null;
-    const dueDate = isValidIsoDate(fields.due) ? fields.due.trim() : null;
+    const priority =
+      fields.priority?.trim() || emojiMeta.priority || defaultPriority;
+    const startDate = isValidIsoDate(fields.start)
+      ? fields.start.trim()
+      : (emojiMeta.startDate ?? null);
+    const dueDate = isValidIsoDate(fields.due)
+      ? fields.due.trim()
+      : (emojiMeta.dueDate ?? null);
     const completedDate = isValidIsoDate(fields.completed)
       ? fields.completed.trim()
-      : null;
+      : (emojiMeta.completedDate ?? null);
 
     let progress = status === "done" ? 100 : 0;
     if (fields.progress !== undefined && fields.progress !== "") {
@@ -301,6 +310,13 @@ export function parseTasksFromMarkdown(
     const baselineDueDate = isValidIsoDate(fields.bdue)
       ? fields.bdue.trim()
       : null;
+    const recurrence =
+      fields.repeat?.trim() || emojiMeta.recurrence || null;
+    const startedDate = isValidIsoDate(fields.started)
+      ? fields.started.trim()
+      : null;
+    const cost = parseOptionalNonNegativeHours(fields.cost);
+    const actualCost = parseOptionalNonNegativeHours(fields.actual_cost);
 
     const rawCategory = (fields.category ?? "").trim().toLowerCase();
     const category: TaskCategory = (
@@ -329,6 +345,11 @@ export function parseTasksFromMarkdown(
       actualHours,
       baselineStartDate,
       baselineDueDate,
+      recurrence,
+      startedDate,
+      cost,
+      actualCost,
+      storageMode: "inline",
       lineIndex: i,
       hasExplicitId,
     });
@@ -513,6 +534,28 @@ export function serializeTaskLine(
   }
   if (task.baselineDueDate && isValidIsoDate(task.baselineDueDate)) {
     parts.push(`[bdue:: ${task.baselineDueDate}]`);
+  }
+  if (task.recurrence && task.recurrence.trim().length > 0) {
+    parts.push(`[repeat:: ${sanitizeInlineValue(task.recurrence)}]`);
+  }
+  if (task.startedDate && isValidIsoDate(task.startedDate)) {
+    parts.push(`[started:: ${task.startedDate}]`);
+  }
+  if (
+    task.cost !== undefined &&
+    task.cost !== null &&
+    Number.isFinite(task.cost) &&
+    task.cost >= 0
+  ) {
+    parts.push(`[cost:: ${Math.round(task.cost * 100) / 100}]`);
+  }
+  if (
+    task.actualCost !== undefined &&
+    task.actualCost !== null &&
+    Number.isFinite(task.actualCost) &&
+    task.actualCost >= 0
+  ) {
+    parts.push(`[actual_cost:: ${Math.round(task.actualCost * 100) / 100}]`);
   }
   if (task.description.trim().length > 0) {
     parts.push(`[desc:: ${sanitizeInlineValue(task.description)}]`);
