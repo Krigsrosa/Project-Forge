@@ -16,7 +16,7 @@ Project Forge bridges structured project management (projects, tasks, milestones
 
 ## Current Capabilities (Phases 0–8)
 
-### Project Management Core (Phase 1)
+### Project Management Core
 
 - **New Project Wizard**: Create projects with name, description, optional category, status, priority, start/end dates, optional progress override, owner, tags, user-chosen vault folder (no enforced folder structure), and built-in or custom Markdown templates.
 - **Project Editing & YAML Preservation**: Edit project metadata directly from Project Explorer or Project Dashboard while preserving all unrelated YAML properties and note content.
@@ -25,7 +25,7 @@ Project Forge bridges structured project management (projects, tasks, milestones
 - **Project Dashboard**: Displays project name, status/priority badges, dates, Project Progress Summary, inline interactive Tasks and Milestones lists, description, metadata (including category), related notes (outgoing wikilinks + incoming backlinks), external links, and preserved custom YAML properties.
 - **Project Templates**: Built-in generic templates (_Standard project_, _Minimal project_, _Research & analysis_) plus custom vault template notes with placeholder interpolation.
 
-### Tasks & Milestones (Phase 2)
+### Tasks & Milestones
 
 - **Task Management**: Create, edit, complete, reopen, delete, search, filter (project, status, priority, overdue-only), sort (due date, start date, priority, status, progress, title), group (status, priority, owner, project), and link tasks to notes (`[[wikilinks]]`).
 - **Rich Task Metadata in Standard Markdown**: Stable IDs (`pft-*`), description, status (`todo`, `in-progress`, `blocked`, `done`, `cancelled`), priority, start/due/completion dates, progress (`0`–`100%`), owner, DAG-validated dependencies (cycles rejected), and linked notes stored as Dataview-compatible inline Markdown fields.
@@ -33,20 +33,20 @@ Project Forge bridges structured project management (projects, tasks, milestones
 - **Consistent Progress Policy**: Auto-calculates project progress as the mean effective progress across non-cancelled tasks while allowing explicit manual YAML `progress` override (with one-click switch back to auto mode).
 - **Bidirectional Sync**: Direct edits in Markdown immediately update Project Dashboard, Portfolio, Tasks, Milestones, Gantt, Kanban, Calendar, and Knowledge views; UI operations update Markdown atomically via `Vault.process`.
 
-### Interactive Gantt Chart (Phase 3)
+### Interactive Gantt Chart
 
 - **Timeline Visualization**: Daily, Weekly, and Monthly scales, continuous zoom (`50%`–`250%`), project start/end summary span, milestone diamond markers (`◆`), task progress fill bars, and a Today vertical indicator with one-click jump.
 - **Direct Manipulation**: Drag task bars horizontally to shift start/due dates, drag left or right bar edges to resize duration (clamped so `start <= due`), click any bar or milestone to edit details, step task progress inline, or open linked `[[notes]]` directly.
 - **Dependencies & Critical Path**: Renders orthogonal SVG dependency arrows, flags schedule overlaps/conflicts (`successor start < predecessor due`), rejects circular dependencies, and supports one-click **Critical Path** (zero-slack CPM) highlighting.
 - **Grouping & Unscheduled Items**: Group rows by status, priority, or owner; schedule undated tasks onto the timeline with one click.
 
-### Kanban & Calendar Views (Phase 4)
+### Kanban & Calendar Views
 
 - **Kanban Board**: Configurable columns (`Title | status | wipLimit`) with drag-and-drop cards, keyboard-accessible quick-move dropdown, priority stripes, due dates & overdue badges, WIP limit warnings, consistent filters, and quick task creation/editing.
 - **Calendar View**: Monthly and Weekly calendar grids (Monday or Sunday week start) showing task deadlines, milestones, and project start/end events, with consistent filters, event-type toggles, and one-click task creation pre-filled for any date.
 - **Single Source of Truth**: Moving a card in Kanban or editing a date in Calendar updates the underlying Markdown task/milestone and reflects immediately across all other views with zero duplicate records.
 
-### Knowledge Management (Phase 5)
+### Knowledge Management
 
 - **Knowledge Hub (`KnowledgeView`)**: Unified workspace connecting projects with Related Notes, Meeting Notes, Research & Analysis Notes, Project Documentation, Decision Log, and a chronological Knowledge Timeline.
 - **Non-Destructive Related Notes**: Associate any existing vault note via manual/search-based linking (`LinkNoteModal`), incoming backlinks, or automatic YAML metadata detection (`project_id` / `project`), complete with plain-text note previews and category filters — existing notes stay untouched unless you explicitly opt in.
@@ -54,7 +54,7 @@ Project Forge bridges structured project management (projects, tasks, milestones
 - **Decision Log**: Records project decisions (`pfd-*`), dates, context, related tasks, and linked notes directly under `## Decisions` in the project Markdown note.
 - **Knowledge Timeline**: Chronological stream of meetings, research/analysis/doc notes, recorded decisions, achieved milestones, and completed tasks with event-type filters and one-click navigation.
 
-### Portfolio Management (Phase 6)
+### Portfolio Management
 
 - **Portfolio Dashboard (`PortfolioView`)**: Multi-project overview with derived KPIs (Total, Active, Average Progress, At-Risk Projects, Overdue Tasks, Upcoming Milestones), clickable Status Workflow distribution, Category summary, and grouped project cards with one-click workflow transitions.
 - **Portfolio Timeline / Portfolio Gantt**: Cross-project timeline with Week, Month, and Quarter scales, zoom (`50%`–`250%`), project progress bars (supporting both explicit frontmatter dates and task/milestone-inferred spans), overlaid milestone diamond markers, Today indicator, and an unscheduled projects drawer.
@@ -62,14 +62,14 @@ Project Forge bridges structured project management (projects, tasks, milestones
 - **Consistent Filtering, Grouping, Search & Saved Filters**: Filter consistently by status, category, priority, tag, owner, at-risk, overdue tasks, or upcoming milestones; group by status, category, priority, owner, or tag; search across all projects, tasks, milestones, and decisions; and persist named **Saved Filters**.
 - **Custom Categories & Status Workflows**: Configure custom project categories (mapped via YAML `category`) and custom status workflows (`status | phase | nextStatuses`) in plugin settings.
 
-### Advanced Project Management (Phase 7)
+### Advanced Project Management
 
 - **Work Breakdown Structure (WBS) & Baselines**: Multi-level parent-child task hierarchy (`[parent:: pft-*]`) with automatic numbering (`1`, `1.1`, `1.2`), rolled-up progress/effort, cycle prevention, one-click schedule **Baseline** snapshot capture (`[bstart::]`, `[bdue::]`), and Gantt baseline comparison ghost bars with slippage variance (`+Nd`).
 - **Risk Register, Issues & Change Log**: Markdown-persisted Risk Register (`## Risks`, `pfr-*`, probability × impact exposure scoring), Issue Tracking (`## Issues`, `pfi-*`), and Change Log (`## Change Log`, `pfc-*`) with native modals and CRUD.
 - **Project Health, Workload & Custom Fields**: Multi-dimensional Health Score (Schedule, Risks, Issues, Workload), per-owner Workload Estimation (`[est::]`, `[actual::]`), and non-destructive Custom YAML Fields management.
 - **Markdown Reports & Vault Export**: Live preview, clipboard copy, and one-click `.md` vault export for **Project Status Report**, **Milestone Report**, **Overdue Task Report**, **Risk Summary Report**, and **Project Completion Summary**.
 
-### External Integrations (Phase 8 — Optional & Offline-First)
+### External Integrations
 
 - **Generic External Link Manager**: Manage URLs, cloud folders, external documents, and external project references (`pfl-*`) stored directly as standard Markdown links under `## External Links` / `## Documents`, with offline provider/reference auto-detection and URL safety validation (`javascript:`, `data:`, and embedded credentials rejected).
 - **Opt-In Integration Adapter Architecture**: Pluggable `IntegrationAdapter` & `IntegrationRegistry` supporting **GitHub**, **GitLab** (including self-hosted HTTPS), **Google Drive**, **Microsoft SharePoint**, **Microsoft Planner**, and **Microsoft Teams**.
