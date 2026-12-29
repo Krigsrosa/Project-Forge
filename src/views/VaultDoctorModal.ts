@@ -1,4 +1,4 @@
-import { App, Modal, Notice } from "obsidian";
+import { type App, Modal, Notice } from "obsidian";
 import { runVaultDoctorAudit, type DoctorIssue } from "../core/VaultDoctorEngine";
 import { t } from "../i18n";
 import type ProjectForgePlugin from "../main";

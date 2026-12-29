@@ -644,10 +644,27 @@ export function setIcon(parent: MockElement, iconId: string): void {
   parent.setAttribute("data-icon", iconId);
 }
 
+export class MarkdownRenderChild {
+  containerEl: MockElement;
+
+  constructor(containerEl: MockElement) {
+    this.containerEl = containerEl;
+  }
+
+  onload(): void {}
+  onunload(): void {}
+}
+
+export interface MarkdownPostProcessorContext {
+  sourcePath: string;
+  addChild(child: MarkdownRenderChild): void;
+}
+
 export async function requestUrl(_request: {
   url: string;
   method?: string;
   headers?: Record<string, string>;
+  body?: string;
   throw?: boolean;
 }): Promise<{ status: number; text: string; json: unknown }> {
   return { status: 200, text: "", json: null };
@@ -706,6 +723,19 @@ export abstract class Plugin {
   registerEvent(eventRef: EventRef): void {
     this.registeredEvents.push(eventRef);
   }
+
+  addStatusBarItem(): MockElement {
+    return createMockElement("div");
+  }
+
+  registerMarkdownCodeBlockProcessor(
+    _language: string,
+    _handler: (
+      source: string,
+      el: MockElement,
+      ctx: MarkdownPostProcessorContext,
+    ) => void,
+  ): void {}
 
   async loadData(): Promise<unknown> {
     return this.persistedData;

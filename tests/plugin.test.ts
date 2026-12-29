@@ -163,12 +163,21 @@ describe("ProjectForgePlugin lifecycle (Phases 0–8)", () => {
       "organize-related-notes",
       "open-automation-view",
       "generate-status-summary",
+      "open-my-day-view",
+      "quick-capture-task",
+      "export-project-canvas",
+      "generate-obsidian-base",
+      "run-vault-doctor",
+      "export-portfolio-ics",
+      "export-portfolio-csv",
+      "copy-mermaid-gantt",
+      "stop-active-timer",
       "open-project-forge",
       "rebuild-project-index",
     ]);
     expect(internals.registeredSettingTabs).toHaveLength(1);
     expect(internals.registeredEvents).toHaveLength(5);
-    expect(plugin.integrationRegistry.getAllAdapters()).toHaveLength(6);
+    expect(plugin.integrationRegistry.getAllAdapters()).toHaveLength(10);
     expect(app.vault.modifiedFiles).toEqual([]);
   });
 

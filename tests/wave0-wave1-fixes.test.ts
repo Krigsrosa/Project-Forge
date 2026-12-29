@@ -13,14 +13,15 @@ import {
   serializeTaskLine,
 } from "../src/core/TaskMilestoneParser";
 import {
-  computePortfolioTimelineLayout,
+  buildPortfolioProjectMetrics,
+  buildPortfolioTimelineLayout,
   resolvePortfolioProjectSpan,
 } from "../src/core/PortfolioEngine";
 import { getActiveLocale, setActiveLocale, t } from "../src/i18n";
 import { serializeExternalLinkLine } from "../src/integrations/ExternalLinkParser";
 import { assertHostAllowed } from "../src/integrations/IntegrationAdapter";
 import { GoogleDriveIntegrationAdapter } from "../src/integrations/adapters";
-import type { ProjectRecord, TaskRecord } from "../src/models/types";
+import type { ProjectRecord } from "../src/models/types";
 
 describe("Wave 0 & Wave 1: Critical fixes, safety, and i18n", () => {
   it("coerces UTC midnight YAML Date objects without shifting backward in UTC-negative timezones", () => {
@@ -150,47 +151,49 @@ describe("Wave 0 & Wave 1: Critical fixes, safety, and i18n", () => {
   });
 
   it("does not fabricate endDate = startDate for startDate-only projects and clamps extreme timeline outliers", () => {
-    const proj = {
+    const proj: ProjectRecord = {
       id: "pf-11111111",
+      filePath: "Projects/Ongoing.md",
+      basename: "Ongoing",
+      folderPath: "Projects",
       name: "Ongoing R&D",
+      description: "",
+      category: "R&D",
+      status: "active",
+      priority: "medium",
       startDate: "2027-01-01",
       endDate: null,
-    } as unknown as ProjectRecord;
+      progress: null,
+      progressMode: "auto",
+      owner: "Alex",
+      tags: [],
+      customProperties: {},
+      modifiedAt: 0,
+      hasExplicitId: true,
+      taskSummary: { total: 0, completed: 0, open: 0 },
+      milestoneSummary: { total: 0, achieved: 0, upcoming: 0 },
+      relatedNotePaths: [],
+    };
     const span = resolvePortfolioProjectSpan(proj, [], []);
     expect(span.startDate).toBe("2027-01-01");
     expect(span.endDate).toBeNull();
 
-    const outlierLayout = computePortfolioTimelineLayout(
-      [
-        {
-          project: proj,
-          startDate: "2027-01-01",
-          endDate: "2099-01-01",
-          dateSource: "explicit",
-          effectiveProgress: 10,
-          expectedProgress: 5,
-          scheduleVariance: 5,
-          health: "on-track",
-          isAtRisk: false,
-          overdueTasks: 0,
-          openTasks: 1,
-          totalTasks: 1,
-          completedTasks: 0,
-          upcomingMilestones: 0,
-          pastDueMilestones: 0,
-          phase: "active",
-        },
-      ],
+    const outlierProj: ProjectRecord = { ...proj, endDate: "2099-01-01" };
+    const metrics = buildPortfolioProjectMetrics(
+      [outlierProj],
       new Map(),
-      {
-        scale: "month",
-        zoom: 100,
-        groupBy: "none",
-        statusOrder: [],
-        priorityOrder: [],
-        todayIso: "2027-01-15",
-      },
+      new Map(),
+      [],
+      "2027-01-15",
     );
+    const outlierLayout = buildPortfolioTimelineLayout(metrics, new Map(), {
+      scale: "month",
+      zoom: 1,
+      groupBy: "none",
+      statusOrder: [],
+      priorityOrder: [],
+      todayIso: "2027-01-15",
+    });
     expect(outlierLayout.totalDays).toBeLessThanOrEqual(1825);
   });
 

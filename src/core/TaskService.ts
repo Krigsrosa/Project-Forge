@@ -472,6 +472,18 @@ export class TaskService {
     );
   }
 
+  getTasksByProject(projectId: string): TaskRecord[] {
+    return this.getTasksForProject(projectId);
+  }
+
+  getTaskById(projectId: string, taskId: string): TaskRecord | null {
+    return (
+      this.indexer
+        .getTasksByProjectId(projectId)
+        .find((t) => t.id === taskId) ?? null
+    );
+  }
+
   /**
    * Promotes an inline task to a standalone Task-per-Note file (`type: task`,
    * `project_id: pf-*`, `project_forge_id: pft-*`) under `<projectFolder>/tasks/`

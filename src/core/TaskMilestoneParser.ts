@@ -31,7 +31,6 @@ import {
 } from "./MarkdownSectionUtils";
 import { parseObsidianTasksEmoji } from "./ObsidianInterop";
 
-const INLINE_FIELD_PATTERN = /\[([a-z_]+)::\s*([^\]]*)\]/gi;
 const WIKILINK_PATTERN = /\[\[([^\]|]+)(?:\|[^\]]+)?\]\]/g;
 const TASK_LINE_PATTERN = /^(\s*[-*+]\s+\[([ xX\-/])\])\s+(.+)$/;
 const MILESTONE_CHECKBOX_PATTERN = /^(\s*[-*+]\s+\[([ xX\-/])\])\s+(.+)$/;

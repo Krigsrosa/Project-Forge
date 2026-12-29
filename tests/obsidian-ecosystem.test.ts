@@ -181,6 +181,7 @@ describe("Wave 2: Obsidian Ecosystem & Quick Capture", () => {
         context: "Fast offline builds",
         relatedTasks: [],
         relatedNotes: [],
+        attachments: [],
         lineIndex: 30,
         hasExplicitId: true,
       },

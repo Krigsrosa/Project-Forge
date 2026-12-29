@@ -92,8 +92,11 @@ export class MyDayView extends ItemView {
     const actions = header.createDiv({ cls: "project-forge-toolbar" });
     const ownerInput = actions.createEl("input", {
       type: "search",
-      placeholder: "Filter by owner...",
       value: this.ownerFilter,
+      attr: {
+        placeholder: "Filter by owner...",
+        "aria-label": "Filter by owner",
+      },
     });
     ownerInput.addEventListener("change", () => {
       this.ownerFilter = ownerInput.value;
