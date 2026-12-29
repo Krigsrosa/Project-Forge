@@ -8,8 +8,10 @@ import type {
   ProjectSortOptions,
 } from "../models/types";
 
+import { PROJECT_FORGE_ICON_ID } from "../utils/icons";
+
 export const PROJECT_EXPLORER_VIEW_TYPE = "project-forge-explorer";
-export const PROJECT_EXPLORER_ICON = "folder-kanban";
+export const PROJECT_EXPLORER_ICON = PROJECT_FORGE_ICON_ID;
 
 /**
  * Sidebar Project Explorer view supporting live search, status/priority

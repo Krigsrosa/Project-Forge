@@ -1,4 +1,4 @@
-import { Notice, Plugin, TFile, type WorkspaceLeaf } from "obsidian";
+import { addIcon, Notice, Plugin, TFile, type WorkspaceLeaf } from "obsidian";
 import { KnowledgeAutomationService } from "./automation/KnowledgeAutomationService";
 import { AdvancedPmService } from "./core/AdvancedPmService";
 import { EventBus } from "./core/EventBus";
@@ -26,6 +26,10 @@ import { createDefaultSettings, normalizeSettings } from "./settings/defaults";
 import { ProjectForgeSettingTab } from "./settings/SettingsTab";
 import { FrontmatterRepository } from "./storage/FrontmatterRepository";
 import { MarkdownRepository } from "./storage/MarkdownRepository";
+import {
+  PROJECT_FORGE_ICON_ID,
+  PROJECT_FORGE_ICON_SVG,
+} from "./utils/icons";
 import {
   AdvancedPmView,
   PROJECT_ADVANCED_PM_VIEW_TYPE,
@@ -108,6 +112,8 @@ export default class ProjectForgePlugin extends Plugin {
 
   async onload(): Promise<void> {
     await this.loadSettings();
+
+    addIcon(PROJECT_FORGE_ICON_ID, PROJECT_FORGE_ICON_SVG);
 
     this.eventBus = new EventBus();
     this.repository = new FrontmatterRepository(this.app);

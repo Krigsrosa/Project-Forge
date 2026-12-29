@@ -653,6 +653,12 @@ export async function requestUrl(_request: {
   return { status: 200, text: "", json: null };
 }
 
+export const registeredIcons = new Map<string, string>();
+
+export function addIcon(iconId: string, svgContent: string): void {
+  registeredIcons.set(iconId, svgContent);
+}
+
 export abstract class Plugin {
   app: App;
   manifest: PluginManifest;

@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640" role="img" aria-label="Project Forge — GitHub Social Preview">
+  <defs>
+    <linearGradient id="sp-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#191529" />
+      <stop offset="55%" stop-color="#13111C" />
+      <stop offset="100%" stop-color="#0D0C14" />
+    </linearGradient>
+    <pattern id="sp-grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#94A3B8" stroke-opacity="0.07" stroke-width="1" />
+    </pattern>
+    <radialGradient id="sp-glow-violet" cx="22%" cy="28%" r="48%">
+      <stop offset="0%" stop-color="#7C3AED" stop-opacity="0.32" />
+      <stop offset="100%" stop-color="#7C3AED" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="sp-glow-ember" cx="82%" cy="78%" r="50%">
+      <stop offset="0%" stop-color="#F97316" stop-opacity="0.25" />
+      <stop offset="100%" stop-color="#F97316" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="sp-icon-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#221E36" />
+      <stop offset="100%" stop-color="#12101B" />
+    </linearGradient>
+    <linearGradient id="sp-icon-border" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#A78BFA" stop-opacity="0.8" />
+      <stop offset="55%" stop-color="#3B3355" />
+      <stop offset="100%" stop-color="#F97316" stop-opacity="0.7" />
+    </linearGradient>
+    <linearGradient id="sp-anvil" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E2E8F0" />
+      <stop offset="48%" stop-color="#94A3B8" />
+      <stop offset="100%" stop-color="#334155" />
+    </linearGradient>
+    <linearGradient id="sp-molten" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FDE047" />
+      <stop offset="100%" stop-color="#F97316" />
+    </linearGradient>
+    <linearGradient id="sp-ember" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FB923C" />
+      <stop offset="100%" stop-color="#EA580C" />
+    </linearGradient>
+    <linearGradient id="sp-violet" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#C4B5FD" />
+      <stop offset="100%" stop-color="#7C3AED" />
+    </linearGradient>
+    <linearGradient id="sp-word-forge" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#F97316" />
+      <stop offset="100%" stop-color="#FBBF24" />
+    </linearGradient>
+  </defs>
+
+  <rect width="1280" height="640" fill="url(#sp-bg)" />
+  <rect width="1280" height="640" fill="url(#sp-grid)" />
+  <rect width="1280" height="640" fill="url(#sp-glow-violet)" />
+  <rect width="1280" height="640" fill="url(#sp-glow-ember)" />
+
+  <!-- Centered Logo Emblem -->
+  <g transform="translate(504, 72) scale(1.06)">
+    <rect x="14" y="14" width="228" height="228" rx="50" fill="url(#sp-icon-bg)" stroke="url(#sp-icon-border)" stroke-width="4" />
+    <path d="M68,16 L188,16" stroke="#A78BFA" stroke-width="2.5" stroke-linecap="round" stroke-opacity="0.75" />
+    <rect x="64" y="60" width="84" height="16" rx="8" fill="url(#sp-violet)" />
+    <rect x="92" y="86" width="96" height="16" rx="8" fill="url(#sp-ember)" />
+    <rect x="74" y="112" width="110" height="16" rx="8" fill="url(#sp-molten)" />
+    <polygon points="184,54 196,68 184,82 172,68" fill="#FDE047" />
+    <circle cx="164" cy="52" r="3" fill="#FDBA74" />
+    <path d="M46,138 L210,138 C202,154 186,162 164,165 L154,186 L186,198 L186,208 L70,208 L70,198 L102,186 L92,165 C68,162 54,152 46,138 Z" fill="url(#sp-anvil)" />
+    <rect x="74" y="138" width="110" height="4.5" rx="2.25" fill="#F97316" fill-opacity="0.9" />
+  </g>
+
+  <!-- Title -->
+  <text x="640" y="428" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="84" font-weight="800" letter-spacing="-2" fill="#F8FAFC">
+    Project <tspan fill="url(#sp-word-forge)">Forge</tspan>
+  </text>
+
+  <!-- Subtitle -->
+  <text x="640" y="482" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="28" font-weight="400" fill="#94A3B8">
+    Offline-first, Markdown-native project management for Obsidian
+  </text>
+
+  <!-- Feature Pill Row -->
+  <g font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="16" font-weight="600" fill="#DDD6FE">
+    <rect x="274" y="528" width="732" height="44" rx="22" fill="#7C3AED" fill-opacity="0.16" stroke="#A78BFA" stroke-opacity="0.35" />
+    <text x="640" y="556" text-anchor="middle">
+      Gantt  •  Kanban  •  Calendar  •  Portfolio  •  WBS &amp; Risks  •  Knowledge Hub
+    </text>
+  </g>
+</svg>

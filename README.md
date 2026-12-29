@@ -1,3 +1,11 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/banner-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="./assets/banner-light.svg" />
+    <img alt="Project Forge — Offline-first, Markdown-native project management for Obsidian" src="./assets/banner-dark.svg" width="100%" />
+  </picture>
+</p>
+
 # Project Forge
 
 **Project Forge** is an open-source, offline-first project management plugin for [Obsidian](https://obsidian.md/) that treats standard Markdown notes as first-class project resources.
