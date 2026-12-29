@@ -9,7 +9,7 @@ import type {
 } from "../models/types";
 import {
   compareIsoDates,
-  formatLocalDateToIso,
+  formatUtcDateToIso,
   isValidIsoDate,
 } from "../utils/dates";
 import { isValidForgeId } from "../utils/identifiers";
@@ -108,7 +108,9 @@ export function coerceFrontmatterDate(value: unknown): string | null {
     return isValidIsoDate(trimmed) ? trimmed : null;
   }
   if (value instanceof Date && !Number.isNaN(value.getTime())) {
-    return formatLocalDateToIso(value);
+    // YAML parsers construct unquoted YYYY-MM-DD dates at UTC midnight;
+    // using UTC getters avoids off-by-one shifts in UTC-negative timezones.
+    return formatUtcDateToIso(value);
   }
   return null;
 }
@@ -240,6 +242,22 @@ export function parseProjectFromFrontmatter(
     }
   }
 
+  const rawBudget = frontmatter.budget;
+  let budget: number | null = null;
+  if (typeof rawBudget === "number" && Number.isFinite(rawBudget) && rawBudget >= 0) {
+    budget = Math.round(rawBudget * 100) / 100;
+  } else if (typeof rawBudget === "string" && rawBudget.trim().length > 0) {
+    const parsedBudget = Number(rawBudget.replace(/,/g, ""));
+    if (Number.isFinite(parsedBudget) && parsedBudget >= 0) {
+      budget = Math.round(parsedBudget * 100) / 100;
+    }
+  }
+  const currency =
+    typeof frontmatter.currency === "string" &&
+    frontmatter.currency.trim().length > 0
+      ? frontmatter.currency.trim()
+      : settings.defaultCurrency;
+
   return {
     id,
     filePath: normalizeFolderPath(filePath),
@@ -256,6 +274,8 @@ export function parseProjectFromFrontmatter(
     progressMode: progress !== null ? "manual" : "auto",
     owner,
     tags,
+    budget,
+    currency,
     customProperties,
     modifiedAt: extras.modifiedAt ?? 0,
     hasExplicitId,

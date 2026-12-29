@@ -70,6 +70,10 @@ export class AdvancedPmService {
     return this.indexer.getRisksByProjectId(projectId);
   }
 
+  getRisksByProject(projectId: string): RiskRecord[] {
+    return this.getRisksForProject(projectId);
+  }
+
   getAllRisks(): RiskRecord[] {
     return this.indexer.getAllRisks();
   }

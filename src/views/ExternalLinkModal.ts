@@ -48,6 +48,10 @@ const PROVIDER_LABELS: Record<ExternalProviderId, string> = {
   sharepoint: "Microsoft SharePoint",
   planner: "Microsoft Planner",
   teams: "Microsoft Teams",
+  jira: "Jira",
+  linear: "Linear",
+  trello: "Trello",
+  caldav: "CalDAV",
 };
 
 /**

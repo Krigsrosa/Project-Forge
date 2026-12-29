@@ -18,6 +18,11 @@ import {
 import { isValidIsoDate } from "../utils/dates";
 import { isValidForgeId } from "../utils/identifiers";
 import {
+  buildIgnoredLineMask,
+  findSafeLineByExplicitId,
+  getLineIndent,
+} from "./MarkdownSectionUtils";
+import {
   parseTasksFromMarkdown,
   serializeTaskLine,
 } from "./TaskMilestoneParser";
@@ -69,13 +74,7 @@ function findFrontmatterEndLine(lines: readonly string[]): number {
 }
 
 function findLineByExplicitId(lines: readonly string[], id: string): number {
-  const pattern = new RegExp(`\\[id::\\s*${id}\\s*\\]`, "i");
-  for (let i = 0; i < lines.length; i++) {
-    if (pattern.test(lines[i] ?? "")) {
-      return i;
-    }
-  }
-  return -1;
+  return findSafeLineByExplicitId(lines, id);
 }
 
 function findSectionInsertIndex(
@@ -140,18 +139,23 @@ function upsertLineInSection(
   const eol = content.includes("\r\n") ? "\r\n" : "\n";
   const lines = content.split(/\r?\n/);
 
+  const ignored = buildIgnoredLineMask(lines);
   let targetIdx = findLineByExplicitId(lines, id);
   if (
     targetIdx === -1 &&
     existingLineIndex !== undefined &&
     existingLineIndex >= 0 &&
-    existingLineIndex < lines.length
+    existingLineIndex < lines.length &&
+    !ignored[existingLineIndex] &&
+    (CHECKBOX_LINE_PATTERN.test(lines[existingLineIndex] ?? "") ||
+      BULLET_LINE_PATTERN.test(lines[existingLineIndex] ?? ""))
   ) {
     targetIdx = existingLineIndex;
   }
 
   if (targetIdx !== -1) {
-    lines[targetIdx] = serializedLine;
+    const indent = getLineIndent(lines[targetIdx] ?? "");
+    lines[targetIdx] = `${indent}${serializedLine}`;
     return lines.join(eol);
   }
 
@@ -176,12 +180,16 @@ function deleteLineById(
   const eol = content.includes("\r\n") ? "\r\n" : "\n";
   const lines = content.split(/\r?\n/);
 
+  const ignored = buildIgnoredLineMask(lines);
   let targetIdx = findLineByExplicitId(lines, id);
   if (
     targetIdx === -1 &&
     existingLineIndex !== undefined &&
     existingLineIndex >= 0 &&
-    existingLineIndex < lines.length
+    existingLineIndex < lines.length &&
+    !ignored[existingLineIndex] &&
+    (CHECKBOX_LINE_PATTERN.test(lines[existingLineIndex] ?? "") ||
+      BULLET_LINE_PATTERN.test(lines[existingLineIndex] ?? ""))
   ) {
     targetIdx = existingLineIndex;
   }

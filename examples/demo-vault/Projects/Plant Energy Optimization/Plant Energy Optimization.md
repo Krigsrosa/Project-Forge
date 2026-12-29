@@ -1,7 +1,7 @@
 ---
 type: project
-id: pf-energy03
-name: Plant Energy Optimization
+project_forge_id: pf-energy03
+project_name: Plant Energy Optimization
 description: Reduce natural gas and electricity consumption by 12% across Furnace Line 2 through waste-heat recovery and automated burner tuning.
 category: Operations
 status: active
@@ -9,6 +9,8 @@ priority: high
 start_date: 2026-10-15
 end_date: 2027-02-28
 owner: Roberto Lima
+budget: 110000
+currency: USD
 tags:
   - project
   - energy
@@ -23,14 +25,14 @@ Industrial energy efficiency initiative targeting Furnace Line 2 recuperators, f
 
 ## Tasks
 
-- [x] Baseline furnace thermal balance audit [id:: pft-en030001] [status:: done] [priority:: high] [start:: 2026-10-15] [due:: 2026-11-05] [completed:: 2026-11-04] [progress:: 100] [owner:: Roberto Lima] [est_hours:: 24] [actual_hours:: 24]
-- [x] Select flue-gas O2 & temperature sensor vendor [id:: pft-en030002] [status:: done] [priority:: medium] [start:: 2026-11-06] [due:: 2026-11-22] [completed:: 2026-11-25] [progress:: 100] [owner:: Fernanda Dias] [depends:: pft-en030001] [est_hours:: 16] [actual_hours:: 19]
-- [ ] Calibrate high-temperature thermocouples (Overdue) [id:: pft-en030003] [status:: in-progress] [priority:: critical] [start:: 2026-11-26] [due:: 2026-12-15] [progress:: 70] [owner:: Instrumentation] [depends:: pft-en030002] [baseline_start:: 2026-11-26] [baseline_due:: 2026-12-10] [est_hours:: 20] [actual_hours:: 24]
-- [ ] Fabricate waste-heat recuperator ducting [id:: pft-en030004] [status:: in-progress] [priority:: high] [start:: 2026-12-01] [due:: 2027-01-10] [progress:: 50] [owner:: Fernanda Dias] [depends:: pft-en030002] [est_hours:: 40] [actual_hours:: 22]
-- [ ] Update PLC air-to-fuel ratio control logic [id:: pft-en030005] [status:: todo] [priority:: high] [start:: 2027-01-05] [due:: 2027-01-25] [progress:: 0] [owner:: Automation Team] [depends:: pft-en030003] [est_hours:: 30]
-- [ ] Install recuperator during planned weekend outage [id:: pft-en030006] [status:: todo] [priority:: critical] [start:: 2027-01-26] [due:: 2027-02-05] [progress:: 0] [owner:: Roberto Lima] [depends:: pft-en030004, pft-en030005] [est_hours:: 36]
-- [ ] Run 14-day post-upgrade energy verification trial [id:: pft-en030007] [status:: todo] [priority:: high] [start:: 2027-02-06] [due:: 2027-02-22] [progress:: 0] [owner:: Roberto Lima] [depends:: pft-en030006] [est_hours:: 24]
-- [ ] Publish final ROI & carbon reduction report [id:: pft-en030008] [status:: todo] [priority:: medium] [start:: 2027-02-23] [due:: 2027-02-28] [progress:: 0] [owner:: Fernanda Dias] [depends:: pft-en030007] [est_hours:: 12]
+- [x] Baseline furnace thermal balance audit [id:: pft-en030001] [status:: done] [priority:: high] [start:: 2026-10-15] [started:: 2026-10-16] [due:: 2026-11-05] [completed:: 2026-11-04] [progress:: 100] [owner:: Roberto Lima] [est:: 24] [actual:: 24] [cost:: 9000] [actual_cost:: 8800]
+- [x] Select flue-gas O2 & temperature sensor vendor [id:: pft-en030002] [status:: done] [priority:: medium] [start:: 2026-11-06] [started:: 2026-11-07] [due:: 2026-11-22] [completed:: 2026-11-25] [progress:: 100] [owner:: Fernanda Dias] [depends:: pft-en030001] [est:: 16] [actual:: 19] [cost:: 6500] [actual_cost:: 7400]
+- [ ] Calibrate high-temperature thermocouples (Overdue) [id:: pft-en030003] [status:: in-progress] [priority:: critical] [start:: 2026-11-26] [started:: 2026-11-28] [due:: 2026-12-15] [progress:: 70] [owner:: Instrumentation] [depends:: pft-en030002] [bstart:: 2026-11-26] [bdue:: 2026-12-10] [est:: 20] [actual:: 24] [cost:: 12000] [actual_cost:: 14500]
+- [ ] Fabricate waste-heat recuperator ducting [id:: pft-en030004] [status:: in-progress] [priority:: high] [start:: 2026-12-01] [started:: 2026-12-03] [due:: 2027-01-10] [progress:: 50] [owner:: Fernanda Dias] [depends:: pft-en030002] [est:: 40] [actual:: 22] [cost:: 34000] [actual_cost:: 18500]
+- [ ] Update PLC air-to-fuel ratio control logic [id:: pft-en030005] [status:: todo] [priority:: high] [start:: 2027-01-05] [due:: 2027-01-25] [progress:: 0] [owner:: Automation Team] [depends:: pft-en030003] [est:: 30] [cost:: 15000]
+- [ ] Install recuperator during planned weekend outage [id:: pft-en030006] [status:: todo] [priority:: critical] [start:: 2027-01-26] [due:: 2027-02-05] [progress:: 0] [owner:: Roberto Lima] [depends:: pft-en030004, pft-en030005] [est:: 36] [cost:: 22000]
+- [ ] Run 14-day post-upgrade energy verification trial [id:: pft-en030007] [status:: todo] [priority:: high] [start:: 2027-02-06] [due:: 2027-02-22] [progress:: 0] [owner:: Roberto Lima] [depends:: pft-en030006] [est:: 24] [cost:: 7500]
+- [ ] Publish final ROI & carbon reduction report [id:: pft-en030008] [status:: todo] [priority:: medium] [start:: 2027-02-23] [due:: 2027-02-28] [progress:: 0] [owner:: Fernanda Dias] [depends:: pft-en030007] [est:: 12] [cost:: 4000]
 
 ## Milestones
 

@@ -21,8 +21,16 @@ import {
   isValidIsoDate,
 } from "../utils/dates";
 import { isValidForgeId } from "../utils/identifiers";
+import {
+  buildIgnoredLineMask,
+  extractBalancedInlineFields,
+  findSafeLineByExplicitId,
+  getLineIndent,
+  sanitizeMarkdownInlineTitle,
+  stripBalancedInlineFields,
+} from "./MarkdownSectionUtils";
+import { parseObsidianTasksEmoji } from "./ObsidianInterop";
 
-const INLINE_FIELD_PATTERN = /\[([a-z_]+)::\s*([^\]]*)\]/gi;
 const WIKILINK_PATTERN = /\[\[([^\]|]+)(?:\|[^\]]+)?\]\]/g;
 const TASK_LINE_PATTERN = /^(\s*[-*+]\s+\[([ xX\-/])\])\s+(.+)$/;
 const MILESTONE_CHECKBOX_PATTERN = /^(\s*[-*+]\s+\[([ xX\-/])\])\s+(.+)$/;
@@ -78,27 +86,30 @@ function parseInlineMetadata(rawText: string): ParsedInlineData {
   const fields: Record<string, string> = {};
   const relatedNotesSet = new Set<string>();
 
-  const withoutFields = rawText.replace(
-    INLINE_FIELD_PATTERN,
-    (_match, key: string, value: string) => {
-      const normalizedKey = key.trim().toLowerCase();
-      fields[normalizedKey] = value.trim();
-      return " ";
-    },
-  );
+  for (const field of extractBalancedInlineFields(rawText)) {
+    fields[field.key] = field.value;
+  }
 
+  const withoutFields = stripBalancedInlineFields(rawText);
+
+  let firstLinkLabel = "";
   const withoutLinks = withoutFields.replace(
     WIKILINK_PATTERN,
-    (_match, target: string) => {
+    (match, target: string) => {
       const cleaned = target.trim();
       if (cleaned.length > 0) {
         relatedNotesSet.add(cleaned);
+        if (!firstLinkLabel) {
+          const aliasMatch = /\|([^\]]+)\]\]$/.exec(match);
+          firstLinkLabel = (aliasMatch?.[1] ?? cleaned).trim();
+        }
       }
       return " ";
     },
   );
 
-  const cleanTitle = withoutLinks.replace(/\s+/g, " ").trim();
+  const cleanTitle =
+    withoutLinks.replace(/\s+/g, " ").trim() || firstLinkLabel;
   return {
     cleanTitle,
     fields,
@@ -226,7 +237,10 @@ export function parseTasksFromMarkdown(
 
     const checkChar = match[2]!.toLowerCase();
     const rawRest = match[3]!;
-    const { cleanTitle, fields, relatedNotes } = parseInlineMetadata(rawRest);
+    const emojiMeta = parseObsidianTasksEmoji(rawRest);
+    const { cleanTitle, fields, relatedNotes } = parseInlineMetadata(
+      emojiMeta.cleanedText,
+    );
 
     if (cleanTitle.length === 0) {
       continue;
@@ -252,12 +266,17 @@ export function parseTasksFromMarkdown(
       status = "todo";
     }
 
-    const priority = fields.priority?.trim() || defaultPriority;
-    const startDate = isValidIsoDate(fields.start) ? fields.start.trim() : null;
-    const dueDate = isValidIsoDate(fields.due) ? fields.due.trim() : null;
+    const priority =
+      fields.priority?.trim() || emojiMeta.priority || defaultPriority;
+    const startDate = isValidIsoDate(fields.start)
+      ? fields.start.trim()
+      : (emojiMeta.startDate ?? null);
+    const dueDate = isValidIsoDate(fields.due)
+      ? fields.due.trim()
+      : (emojiMeta.dueDate ?? null);
     const completedDate = isValidIsoDate(fields.completed)
       ? fields.completed.trim()
-      : null;
+      : (emojiMeta.completedDate ?? null);
 
     let progress = status === "done" ? 100 : 0;
     if (fields.progress !== undefined && fields.progress !== "") {
@@ -290,6 +309,13 @@ export function parseTasksFromMarkdown(
     const baselineDueDate = isValidIsoDate(fields.bdue)
       ? fields.bdue.trim()
       : null;
+    const recurrence =
+      fields.repeat?.trim() || emojiMeta.recurrence || null;
+    const startedDate = isValidIsoDate(fields.started)
+      ? fields.started.trim()
+      : null;
+    const cost = parseOptionalNonNegativeHours(fields.cost);
+    const actualCost = parseOptionalNonNegativeHours(fields.actual_cost);
 
     const rawCategory = (fields.category ?? "").trim().toLowerCase();
     const category: TaskCategory = (
@@ -318,6 +344,11 @@ export function parseTasksFromMarkdown(
       actualHours,
       baselineStartDate,
       baselineDueDate,
+      recurrence,
+      startedDate,
+      cost,
+      actualCost,
+      storageMode: "inline",
       lineIndex: i,
       hasExplicitId,
     });
@@ -447,7 +478,8 @@ export function serializeTaskLine(
 ): string {
   const checkbox =
     task.status === "done" ? "x" : task.status === "cancelled" ? "-" : " ";
-  const parts: string[] = [`- [${checkbox}] ${task.title.trim()}`];
+  const safeTitle = sanitizeMarkdownInlineTitle(task.title);
+  const parts: string[] = [`- [${checkbox}] ${safeTitle}`];
 
   parts.push(`[id:: ${task.id}]`);
   if (task.status !== "todo" && task.status !== "done") {
@@ -501,6 +533,28 @@ export function serializeTaskLine(
   }
   if (task.baselineDueDate && isValidIsoDate(task.baselineDueDate)) {
     parts.push(`[bdue:: ${task.baselineDueDate}]`);
+  }
+  if (task.recurrence && task.recurrence.trim().length > 0) {
+    parts.push(`[repeat:: ${sanitizeInlineValue(task.recurrence)}]`);
+  }
+  if (task.startedDate && isValidIsoDate(task.startedDate)) {
+    parts.push(`[started:: ${task.startedDate}]`);
+  }
+  if (
+    task.cost !== undefined &&
+    task.cost !== null &&
+    Number.isFinite(task.cost) &&
+    task.cost >= 0
+  ) {
+    parts.push(`[cost:: ${Math.round(task.cost * 100) / 100}]`);
+  }
+  if (
+    task.actualCost !== undefined &&
+    task.actualCost !== null &&
+    Number.isFinite(task.actualCost) &&
+    task.actualCost >= 0
+  ) {
+    parts.push(`[actual_cost:: ${Math.round(task.actualCost * 100) / 100}]`);
   }
   if (task.description.trim().length > 0) {
     parts.push(`[desc:: ${sanitizeInlineValue(task.description)}]`);
@@ -556,7 +610,8 @@ export function serializeMilestoneLine(
   milestone: Omit<MilestoneRecord, "lineIndex" | "hasExplicitId">,
 ): string {
   const checkbox = milestone.status === "achieved" ? "x" : " ";
-  const parts: string[] = [`- [${checkbox}] ${milestone.title.trim()}`];
+  const safeTitle = sanitizeMarkdownInlineTitle(milestone.title);
+  const parts: string[] = [`- [${checkbox}] ${safeTitle}`];
 
   parts.push(`[id:: ${milestone.id}]`);
   if (milestone.status !== "planned" && milestone.status !== "achieved") {
@@ -587,13 +642,7 @@ export function serializeMilestoneLine(
 }
 
 function findLineByExplicitId(lines: readonly string[], id: string): number {
-  const tokenPattern = new RegExp(`\\[id::\\s*${id}\\s*\\]`, "i");
-  for (let i = 0; i < lines.length; i++) {
-    if (tokenPattern.test(lines[i] ?? "")) {
-      return i;
-    }
-  }
-  return -1;
+  return findSafeLineByExplicitId(lines, id);
 }
 
 function findSectionInsertIndex(
@@ -725,12 +774,22 @@ export function deleteTaskFromMarkdown(
 
   lines.splice(targetIndex, 1);
 
-  // Clean up any dangling dependency references to `taskId` in remaining lines
+  // Clean up dangling dependency and WBS parent references to `taskId` only on
+  // actual task lines outside frontmatter and fenced code blocks, preserving
+  // leading indentation on subtasks.
+  const ignored = buildIgnoredLineMask(lines);
   const dependsPattern = /\[depends::\s*([^\]]+)\]/gi;
+  const parentPattern = new RegExp(
+    `\\[parent::\\s*${taskId.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*\\]`,
+    "gi",
+  );
   for (let i = 0; i < lines.length; i++) {
+    if (ignored[i]) continue;
     const line = lines[i] ?? "";
-    if (!line.includes(taskId)) continue;
-    lines[i] = line
+    if (!TASK_LINE_PATTERN.test(line) || !line.includes(taskId)) continue;
+    const indent = getLineIndent(line);
+    const body = line.slice(indent.length);
+    const cleanedBody = body
       .replace(dependsPattern, (_match, depsRaw: string) => {
         const remaining = parseListField(depsRaw, /[,;\s]+/).filter(
           (dep) => dep !== taskId,
@@ -739,8 +798,10 @@ export function deleteTaskFromMarkdown(
           ? `[depends:: ${remaining.join(", ")}]`
           : "";
       })
+      .replace(parentPattern, "")
       .replace(/\s{2,}/g, " ")
       .trimEnd();
+    lines[i] = `${indent}${cleanedBody}`;
   }
 
   return { content: lines.join(newline), deleted: true };

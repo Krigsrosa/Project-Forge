@@ -9,6 +9,7 @@ import type {
   TaskRecord,
 } from "../models/types";
 import {
+  addIsoDays,
   compareIsoDates,
   diffIsoDays,
   formatLocalDateToIso,
@@ -567,4 +568,205 @@ export function computeProjectHealthReport(
 
 function round2(value: number): number {
   return Math.round(value * 100) / 100;
+}
+
+/* ==========================================================================
+   Feature B.10: Resource Capacity Heatmap (Owner × Week across Portfolio)
+   ========================================================================== */
+
+export interface CapacityHeatmapCell {
+  weekStartIso: string;
+  allocatedHours: number;
+  capacityHours: number;
+  utilizationPct: number;
+  level: "ok" | "warn" | "overload";
+  taskCount: number;
+}
+
+export interface CapacityHeatmapRow {
+  owner: string;
+  totalAllocatedHours: number;
+  overloadedWeeks: number;
+  cells: CapacityHeatmapCell[];
+}
+
+export interface ResourceCapacityHeatmap {
+  weekStarts: string[];
+  weeklyCapacityHours: number;
+  rows: CapacityHeatmapRow[];
+}
+
+export function computeResourceCapacityHeatmap(
+  projects: readonly ProjectRecord[],
+  tasksByProjectId: ReadonlyMap<string, readonly TaskRecord[]>,
+  startWeekIso: string,
+  weeksCount = 8,
+  weeklyCapacityHours = 40,
+): ResourceCapacityHeatmap {
+  const safeWeeks = Math.max(1, Math.min(26, Math.trunc(weeksCount)));
+  const safeCap = Math.max(1, weeklyCapacityHours);
+  const weekStarts: string[] = [];
+  for (let w = 0; w < safeWeeks; w++) {
+    weekStarts.push(addIsoDays(startWeekIso, w * 7));
+  }
+
+  const ownerWeekHours = new Map<string, number[]>();
+  const ownerWeekCounts = new Map<string, number[]>();
+
+  const ensureOwner = (owner: string) => {
+    if (!ownerWeekHours.has(owner)) {
+      ownerWeekHours.set(owner, new Array<number>(safeWeeks).fill(0));
+      ownerWeekCounts.set(owner, new Array<number>(safeWeeks).fill(0));
+    }
+  };
+
+  for (const project of projects) {
+    const tasks = tasksByProjectId.get(project.id) ?? [];
+    for (const task of tasks) {
+      if (task.status === "done" || task.status === "cancelled") continue;
+      const hours = task.estimatedHours ?? 0;
+      if (hours <= 0) continue;
+
+      const owner = task.owner.trim() || "Unassigned";
+      ensureOwner(owner);
+
+      const start = task.startDate ?? task.dueDate;
+      const end = task.dueDate ?? task.startDate;
+      if (!start || !end) continue;
+
+      // Distribute estimated hours proportionally across overlapping weeks
+      const overlappingIndices: number[] = [];
+      for (let w = 0; w < safeWeeks; w++) {
+        const wStart = weekStarts[w]!;
+        const wEnd = addIsoDays(wStart, 6);
+        if (start <= wEnd && end >= wStart) {
+          overlappingIndices.push(w);
+        }
+      }
+      if (overlappingIndices.length === 0) continue;
+
+      const share = hours / overlappingIndices.length;
+      const hoursArr = ownerWeekHours.get(owner)!;
+      const countArr = ownerWeekCounts.get(owner)!;
+      for (const idx of overlappingIndices) {
+        hoursArr[idx] = (hoursArr[idx] ?? 0) + share;
+        countArr[idx] = (countArr[idx] ?? 0) + 1;
+      }
+    }
+  }
+
+  const rows: CapacityHeatmapRow[] = [];
+  for (const [owner, hoursArr] of ownerWeekHours.entries()) {
+    const countArr = ownerWeekCounts.get(owner)!;
+    let totalAllocatedHours = 0;
+    let overloadedWeeks = 0;
+    const cells: CapacityHeatmapCell[] = weekStarts.map((weekStartIso, idx) => {
+      const allocated = round2(hoursArr[idx] ?? 0);
+      totalAllocatedHours += allocated;
+      const utilizationPct = Math.round((allocated / safeCap) * 100);
+      const level: CapacityHeatmapCell["level"] =
+        allocated > safeCap
+          ? "overload"
+          : allocated >= safeCap * 0.8
+            ? "warn"
+            : "ok";
+      if (level === "overload") overloadedWeeks += 1;
+      return {
+        weekStartIso,
+        allocatedHours: allocated,
+        capacityHours: safeCap,
+        utilizationPct,
+        level,
+        taskCount: countArr[idx] ?? 0,
+      };
+    });
+    rows.push({
+      owner,
+      totalAllocatedHours: round2(totalAllocatedHours),
+      overloadedWeeks,
+      cells,
+    });
+  }
+
+  rows.sort((a, b) => b.overloadedWeeks - a.overloadedWeeks || b.totalAllocatedHours - a.totalAllocatedHours);
+  return { weekStarts, weeklyCapacityHours: safeCap, rows };
+}
+
+/* ==========================================================================
+   Feature B.11: Lightweight Budget & Earned Value Management (EVM: SPI/CPI)
+   ========================================================================== */
+
+export interface BudgetEvmSummary {
+  currency: string;
+  plannedBudget: number;
+  plannedTaskCost: number;
+  actualCost: number;
+  earnedValue: number;
+  plannedValue: number;
+  costVariance: number;
+  scheduleVariance: number;
+  cpi: number | null;
+  spi: number | null;
+  budgetUtilizationPct: number | null;
+}
+
+export function computeBudgetAndEvmSummary(
+  project: ProjectRecord,
+  tasks: readonly TaskRecord[],
+  todayIso: string,
+): BudgetEvmSummary {
+  const activeTasks = tasks.filter((t) => t.status !== "cancelled");
+  let plannedTaskCost = 0;
+  let actualCost = 0;
+  let earnedValue = 0;
+  let plannedValue = 0;
+
+  for (const task of activeTasks) {
+    const cost = task.cost ?? 0;
+    const act = task.actualCost ?? 0;
+    plannedTaskCost += cost;
+    actualCost += act;
+
+    const pct = task.status === "done" ? 1 : Math.max(0, Math.min(1, task.progress / 100));
+    earnedValue += cost * pct;
+
+    if (task.dueDate && task.dueDate <= todayIso) {
+      plannedValue += cost;
+    } else if (
+      task.startDate &&
+      task.dueDate &&
+      task.startDate <= todayIso &&
+      task.dueDate > todayIso
+    ) {
+      const totalSpan = Math.max(1, diffIsoDays(task.startDate, task.dueDate));
+      const elapsed = Math.max(0, diffIsoDays(task.startDate, todayIso));
+      plannedValue += cost * Math.min(1, elapsed / totalSpan);
+    }
+  }
+
+  const plannedBudget =
+    project.budget !== undefined && project.budget !== null
+      ? project.budget
+      : round2(plannedTaskCost);
+
+  const cv = round2(earnedValue - actualCost);
+  const sv = round2(earnedValue - plannedValue);
+  const cpi = actualCost > 0 ? round2(earnedValue / actualCost) : null;
+  const spi = plannedValue > 0 ? round2(earnedValue / plannedValue) : null;
+  const budgetUtilizationPct =
+    plannedBudget > 0 ? Math.round((actualCost / plannedBudget) * 100) : null;
+
+  return {
+    currency: project.currency ?? "USD",
+    plannedBudget: round2(plannedBudget),
+    plannedTaskCost: round2(plannedTaskCost),
+    actualCost: round2(actualCost),
+    earnedValue: round2(earnedValue),
+    plannedValue: round2(plannedValue),
+    costVariance: cv,
+    scheduleVariance: sv,
+    cpi,
+    spi,
+    budgetUtilizationPct,
+  };
 }

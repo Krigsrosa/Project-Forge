@@ -166,6 +166,7 @@ function isAlreadyTrackedTitle(
     (existing) =>
       existing === norm ||
       (norm.length >= 12 &&
+        existing.length >= 12 &&
         (existing.includes(norm) || norm.includes(existing))),
   );
 }
@@ -341,24 +342,31 @@ export function generateTaskSuggestions(
     });
   }
 
-  // 2. Open risks with high impact or high probability
+  // 2. Open/mitigating risks with critical/high impact or high probability
   for (const risk of input.risks) {
-    if (risk.status !== "open") continue;
-    if (risk.impact !== "high" && risk.probability !== "high") continue;
+    if (risk.status === "closed") continue;
+    if (
+      risk.impact !== "critical" &&
+      risk.impact !== "high" &&
+      risk.probability !== "high"
+    ) {
+      continue;
+    }
     const title = risk.mitigation
       ? `Mitigate risk: ${risk.mitigation}`
       : `Implement mitigation for risk: ${risk.description}`;
+    const isSevere = risk.impact === "critical" || risk.impact === "high";
     pushUnique({
       id: hashId("sug", `risk:${risk.id}`),
       projectId: input.project.id,
       title,
-      reason: `Open risk (${risk.probability} probability / ${risk.impact} impact) needs an actionable mitigation task.`,
+      reason: `Active risk (${risk.probability} probability / ${risk.impact} impact) needs an actionable mitigation task.`,
       sourceType: "risk",
       sourceLabel: `Risk ${risk.id}`,
-      confidence: risk.impact === "high" ? "high" : "medium",
-      suggestedPriority: risk.impact === "high" ? "high" : "medium",
+      confidence: isSevere ? "high" : "medium",
+      suggestedPriority: risk.impact === "critical" ? "critical" : isSevere ? "high" : "medium",
       suggestedCategory: "task",
-      suggestedDueDate: addIsoDays(todayIso, 14),
+      suggestedDueDate: addIsoDays(todayIso, risk.impact === "critical" ? 7 : 14),
       suggestedOwner: risk.owner || input.project.owner,
     });
   }
@@ -538,7 +546,10 @@ export function generateAutomatedStatusSummary(
 
   const openHighRisks = input.risks.filter(
     (r) =>
-      r.status === "open" && (r.impact === "high" || r.probability === "high"),
+      r.status !== "closed" &&
+      (r.impact === "critical" ||
+        r.impact === "high" ||
+        r.probability === "high"),
   );
   const openIssues = input.issues.filter(
     (i) => i.status === "open" || i.status === "investigating",

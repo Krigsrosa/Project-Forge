@@ -228,13 +228,61 @@ export class ProjectForgeSettingTab extends PluginSettingTab {
       );
   }
 
+  private rebuildDebounceTimer: ReturnType<typeof setTimeout> | null = null;
+
+  private scheduleDebouncedRebuild(): void {
+    if (this.rebuildDebounceTimer !== null) {
+      clearTimeout(this.rebuildDebounceTimer);
+    }
+    this.rebuildDebounceTimer = setTimeout(() => {
+      this.rebuildDebounceTimer = null;
+      void this.plugin.saveSettings(true);
+    }, 400);
+  }
+
   private renderGeneralSection(containerEl: HTMLElement): void {
     new Setting(containerEl).setName("General").setHeading();
 
     new Setting(containerEl)
-      .setName("Open Project Explorer on startup")
+      .setName("Interface language")
       .setDesc(
-        "Automatically reveal the Project Explorer sidebar when Obsidian finishes loading.",
+        "Choose the UI language or follow Obsidian's configured locale automatically.",
+      )
+      .addDropdown((dropdown) =>
+        dropdown
+          .addOption("auto", "Auto (Obsidian locale)")
+          .addOption("en", "English")
+          .addOption("pt-BR", "Português (Brasil)")
+          .addOption("es", "Español")
+          .setValue(this.plugin.settings.language)
+          .onChange(async (value) => {
+            this.plugin.settings.language = value as
+              | "auto"
+              | "en"
+              | "pt-BR"
+              | "es";
+            await this.plugin.saveSettings();
+          }),
+      );
+
+    new Setting(containerEl)
+      .setName("Obsidian Tasks emoji compatibility")
+      .setDesc(
+        "Read and parse Obsidian Tasks emoji tokens (📅, 🛫, ✅, ⏫, 🔁) in addition to Dataview inline fields.",
+      )
+      .addToggle((toggle) =>
+        toggle
+          .setValue(this.plugin.settings.obsidianTasksCompat)
+          .onChange(async (value) => {
+            this.plugin.settings.obsidianTasksCompat = value;
+            await this.plugin.saveSettings(true);
+          }),
+      );
+
+    new Setting(containerEl)
+      .setName("Open Project Forge on startup")
+      .setDesc(
+        "Automatically open the Project Forge Portfolio view when Obsidian finishes loading.",
       )
       .addToggle((toggle) =>
         toggle
@@ -258,9 +306,9 @@ export class ProjectForgeSettingTab extends PluginSettingTab {
         text
           .setPlaceholder("Projects\nWork/Initiatives")
           .setValue(this.plugin.settings.managedFolders.join("\n"))
-          .onChange(async (value) => {
+          .onChange((value) => {
             this.plugin.settings.managedFolders = parseFolderList(value);
-            await this.plugin.saveSettings(true);
+            this.scheduleDebouncedRebuild();
           }),
       );
 
@@ -273,9 +321,9 @@ export class ProjectForgeSettingTab extends PluginSettingTab {
         text
           .setPlaceholder("Templates\nArchive")
           .setValue(this.plugin.settings.excludedFolders.join("\n"))
-          .onChange(async (value) => {
+          .onChange((value) => {
             this.plugin.settings.excludedFolders = parseFolderList(value);
-            await this.plugin.saveSettings(true);
+            this.scheduleDebouncedRebuild();
           }),
       );
 

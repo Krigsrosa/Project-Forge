@@ -24,6 +24,7 @@ import type { ProjectIndexer } from "./ProjectIndexer";
 import {
   buildProjectNoteMarkdown,
   filterAndSortProjects,
+  isPathInScope,
   sanitizeFileName,
 } from "./ProjectParser";
 import {
@@ -110,13 +111,27 @@ export class ProjectService {
     const rootFolder = normalizeFolderPath(
       input.folderPath !== undefined
         ? input.folderPath
-        : settings.defaultProjectFolder || "Projects",
+        : settings.defaultProjectFolder,
     );
     const folderPath = settings.createProjectDedicatedFolder
       ? normalizeFolderPath(
           rootFolder.length > 0 ? `${rootFolder}/${fileName}` : fileName,
         )
       : rootFolder;
+
+    const plannedFilePath =
+      folderPath.length > 0 ? `${folderPath}/${fileName}.md` : `${fileName}.md`;
+    if (
+      !isPathInScope(
+        plannedFilePath,
+        settings.managedFolders,
+        settings.excludedFolders,
+      )
+    ) {
+      throw new Error(
+        `Target folder "${folderPath || "vault root"}" is outside your configured vault scope.`,
+      );
+    }
 
     if (this.indexer.hasProjectWithNameInFolder(name, folderPath)) {
       const locationLabel = folderPath || "vault root";
@@ -357,8 +372,13 @@ export class ProjectService {
 
     await this.repository.updateFrontmatter(file, fmUpdates, fmDeletes);
 
-    // Recompute merged frontmatter snapshot for immediate reactive UI update
-    const currentFm = { ...(this.repository.readFrontmatter(file) ?? {}) };
+    // Recompute merged frontmatter snapshot for immediate reactive UI update.
+    // Fall back to cached frontmatter when MetadataCache has not populated yet.
+    const currentFm = {
+      ...(this.repository.readFrontmatter(file) ??
+        this.indexer.getCachedFrontmatter(file.path) ??
+        {}),
+    };
     for (const [key, value] of Object.entries(fmUpdates)) {
       currentFm[key] = value;
     }

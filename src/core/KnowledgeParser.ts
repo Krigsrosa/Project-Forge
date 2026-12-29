@@ -19,6 +19,10 @@ import {
   isValidIsoDate,
 } from "../utils/dates";
 import { isValidForgeId } from "../utils/identifiers";
+import {
+  findSafeLineByExplicitId,
+  sanitizeMarkdownInlineTitle,
+} from "./MarkdownSectionUtils";
 import { coerceFrontmatterDate, coerceFrontmatterTags } from "./ProjectParser";
 
 const INLINE_FIELD_PATTERN = /\[([a-z_]+)::\s*([^\]]*)\]/gi;
@@ -255,18 +259,34 @@ export function removeRelatedNoteFromMarkdown(
   const lines = content.split(/\r?\n/);
   const existing = parseRelatedNoteLinksFromMarkdown(content);
 
-  const match = existing.find((item) => {
-    const itemNorm = normalizeLinkKey(item.linkTarget);
-    const itemBase = itemNorm.split("/").pop() ?? itemNorm;
-    const targetBase = normalizedTarget.split("/").pop() ?? normalizedTarget;
-    return itemNorm === normalizedTarget || itemBase === targetBase;
-  });
+  const exactMatch = existing.find(
+    (item) => normalizeLinkKey(item.linkTarget) === normalizedTarget,
+  );
+  const match =
+    exactMatch ??
+    existing.find((item) => {
+      const itemNorm = normalizeLinkKey(item.linkTarget);
+      const itemBase = itemNorm.split("/").pop() ?? itemNorm;
+      const targetBase = normalizedTarget.split("/").pop() ?? normalizedTarget;
+      return itemBase === targetBase;
+    });
 
   if (!match) {
     return { content, removed: false };
   }
 
-  lines.splice(match.lineIndex, 1);
+  const line = lines[match.lineIndex] ?? "";
+  const allLinksOnLine = [...line.matchAll(/\[\[([^\]]+)\]\]/g)];
+  if (allLinksOnLine.length > 1) {
+    const escaped = match.linkTarget.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const updatedLine = line
+      .replace(new RegExp(`\\[\\[${escaped}(?:\\|[^\\]]+)?\\]\\]`, "i"), "")
+      .replace(/\s{2,}/g, " ")
+      .trimEnd();
+    lines[match.lineIndex] = updatedLine;
+  } else {
+    lines.splice(match.lineIndex, 1);
+  }
   return { content: lines.join(newline), removed: true };
 }
 
@@ -693,7 +713,7 @@ export function parseDecisionsFromMarkdown(
 export function serializeDecisionLine(
   decision: Omit<DecisionRecord, "lineIndex" | "hasExplicitId">,
 ): string {
-  const parts: string[] = [`- ${decision.title.trim()}`];
+  const parts: string[] = [`- ${sanitizeMarkdownInlineTitle(decision.title)}`];
   parts.push(`[id:: ${decision.id}]`);
   if (decision.date) {
     parts.push(`[date:: ${decision.date}]`);
@@ -720,11 +740,7 @@ export function serializeDecisionLine(
 }
 
 function findLineByDecisionId(lines: readonly string[], id: string): number {
-  const pattern = new RegExp(`\\[id::\\s*${id}\\s*\\]`, "i");
-  for (let i = 0; i < lines.length; i++) {
-    if (pattern.test(lines[i] ?? "")) return i;
-  }
-  return -1;
+  return findSafeLineByExplicitId(lines, id);
 }
 
 /**

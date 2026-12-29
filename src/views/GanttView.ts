@@ -17,7 +17,9 @@ import {
   type GanttScale,
   type GanttTaskRow,
 } from "../core/GanttEngine";
+import { computeCascadeSchedule } from "../core/SchedulingEngine";
 import type ProjectForgePlugin from "../main";
+import { confirmAction } from "./ConfirmModal";
 import type { ProjectRecord } from "../models/types";
 import { formatLocalDateToIso } from "../utils/dates";
 
@@ -709,28 +711,32 @@ export class GanttView extends ItemView {
     canvas: HTMLElement,
     layout: GanttLayout,
   ): void {
-    if (typeof document.createElementNS !== "function") {
+    const doc = this.contentEl.doc ?? document;
+    if (typeof doc.createElementNS !== "function") {
       return;
     }
 
-    const svg = document.createElementNS(SVG_NS, "svg");
+    const svg = doc.createElementNS(SVG_NS, "svg");
     svg.setAttribute("class", "project-forge-gantt-svg");
     svg.setAttribute("width", String(layout.timelineWidth));
     svg.setAttribute("height", String(layout.totalHeight));
     svg.setAttribute("aria-hidden", "true");
 
-    const defs = document.createElementNS(SVG_NS, "defs");
-    defs.appendChild(createArrowMarker("pf-arrow", "var(--text-muted)"));
+    const markerPrefix = `pf-gantt-${Math.random().toString(36).slice(2, 8)}`;
+    const arrowId = `${markerPrefix}-arrow`;
+    const conflictId = `${markerPrefix}-conflict`;
+    const criticalId = `${markerPrefix}-critical`;
+
+    const defs = doc.createElementNS(SVG_NS, "defs");
+    defs.appendChild(createArrowMarker(arrowId, "var(--text-muted)"));
+    defs.appendChild(createArrowMarker(conflictId, "var(--text-error)"));
     defs.appendChild(
-      createArrowMarker("pf-arrow-conflict", "var(--text-error)"),
-    );
-    defs.appendChild(
-      createArrowMarker("pf-arrow-critical", "var(--interactive-accent)"),
+      createArrowMarker(criticalId, "var(--interactive-accent)"),
     );
     svg.appendChild(defs);
 
     for (const edge of layout.dependencies) {
-      const path = document.createElementNS(SVG_NS, "path");
+      const path = doc.createElementNS(SVG_NS, "path");
       path.setAttribute("d", edge.svgPath);
       const isCritHighlight = this.highlightCriticalPath && edge.isCritical;
       const cls = edge.isConflict
@@ -742,10 +748,10 @@ export class GanttView extends ItemView {
       path.setAttribute(
         "marker-end",
         edge.isConflict
-          ? "url(#pf-arrow-conflict)"
+          ? `url(#${conflictId})`
           : isCritHighlight
-            ? "url(#pf-arrow-critical)"
-            : "url(#pf-arrow)",
+            ? `url(#${criticalId})`
+            : `url(#${arrowId})`,
       );
       svg.appendChild(path);
     }
@@ -855,7 +861,9 @@ export class GanttView extends ItemView {
     pxPerDay: number,
     mode: "move" | "resize-start" | "resize-end",
   ): void {
-    if (typeof window === "undefined") return;
+    const win = this.contentEl.win ?? (typeof window !== "undefined" ? window : null);
+    if (!win) return;
+    this.cleanupActiveDrag();
     startEvt.preventDefault();
 
     const startClientX = startEvt.clientX;
@@ -907,9 +915,9 @@ export class GanttView extends ItemView {
     };
 
     const cleanup = () => {
-      window.removeEventListener("pointermove", onPointerMove);
-      window.removeEventListener("pointerup", onPointerUp);
-      window.removeEventListener("pointercancel", onPointerCancel);
+      win.removeEventListener("pointermove", onPointerMove);
+      win.removeEventListener("pointerup", onPointerUp);
+      win.removeEventListener("pointercancel", onPointerCancel);
       barEl.removeClass("is-dragging");
       this.hideTooltip();
       this.activeDragCleanup = null;
@@ -941,23 +949,61 @@ export class GanttView extends ItemView {
               lastDeltaDays,
             );
 
-      void this.plugin.taskService
-        .updateTask(project.id, row.task.id, {
-          startDate: nextDates.startDate,
-          dueDate: nextDates.dueDate,
-        })
-        .catch((err) => {
+      void (async () => {
+        try {
+          await this.plugin.taskService.updateTask(project.id, row.task.id, {
+            startDate: nextDates.startDate,
+            dueDate: nextDates.dueDate,
+          });
+
+          // Feature B.7: Cascade auto-scheduling preview & confirmation
+          const allTasks = this.plugin.taskService.getTasksByProject(project.id);
+          const shifts = computeCascadeSchedule(
+            allTasks,
+            row.task.id,
+            nextDates.startDate,
+            nextDates.dueDate,
+            {
+              workingDays: this.plugin.settings.workingDays,
+              holidays: this.plugin.settings.holidays,
+            },
+            true,
+          );
+          if (shifts.length > 0) {
+            const previewList = shifts
+              .slice(0, 5)
+              .map((s) => `• ${s.title} (+${s.deltaDays}d → ${s.newDueDate})`)
+              .join("\n");
+            const apply = await confirmAction(this.app, {
+              title: `Cascade schedule (${shifts.length} dependent task${shifts.length === 1 ? "" : "s"})?`,
+              message: `Automatically shift impacted successor tasks?\n\n${previewList}${shifts.length > 5 ? `\n...and ${shifts.length - 5} more.` : ""}`,
+              confirmLabel: "Shift successors",
+            });
+            if (apply) {
+              for (const s of shifts) {
+                await this.plugin.taskService.updateTask(project.id, s.taskId, {
+                  startDate: s.newStartDate,
+                  dueDate: s.newDueDate,
+                });
+              }
+              new Notice(
+                `Auto-scheduled ${shifts.length} dependent task${shifts.length === 1 ? "" : "s"}.`,
+              );
+            }
+          }
+        } catch (err) {
           new Notice(
             err instanceof Error ? err.message : "Failed to update task dates.",
           );
           this.render();
-        });
+        }
+      })();
     };
 
     this.activeDragCleanup = cleanup;
-    window.addEventListener("pointermove", onPointerMove);
-    window.addEventListener("pointerup", onPointerUp);
-    window.addEventListener("pointercancel", onPointerCancel);
+    win.addEventListener("pointermove", onPointerMove);
+    win.addEventListener("pointerup", onPointerUp);
+    win.addEventListener("pointercancel", onPointerCancel);
   }
 
   private renderMilestoneMarker(

@@ -7,6 +7,7 @@ import {
 } from "obsidian";
 import { isTaskOverdue } from "../core/TaskMilestoneParser";
 import type ProjectForgePlugin from "../main";
+import { safeExternalHref } from "./ViewHelpers";
 import type {
   MilestoneRecord,
   ProjectProgressSummary,
@@ -841,16 +842,24 @@ export class ProjectDashboardView extends ItemView {
       const li = list.createEl("li", {
         cls: "project-forge-dashboard-ext-link-item",
       });
-      li.createEl("a", {
-        text: link.label,
-        cls: "project-forge-external-anchor",
-        attr: {
-          href: link.url,
-          target: "_blank",
-          rel: "noopener noreferrer",
-          title: link.url,
-        },
-      });
+      const safeHref = safeExternalHref(link.url);
+      if (safeHref) {
+        li.createEl("a", {
+          text: link.label,
+          cls: "project-forge-external-anchor",
+          attr: {
+            href: safeHref,
+            target: "_blank",
+            rel: "noopener noreferrer",
+            title: safeHref,
+          },
+        });
+      } else {
+        li.createSpan({
+          text: link.label,
+          cls: "project-forge-muted",
+        });
+      }
       const badges = li.createDiv({ cls: "project-forge-badge-group" });
       badges.createSpan({ text: link.kind, cls: "project-forge-badge" });
       if (link.provider !== "generic") {

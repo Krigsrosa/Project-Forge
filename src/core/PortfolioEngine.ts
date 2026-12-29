@@ -262,7 +262,7 @@ export function buildPortfolioProjectMetrics(
   });
 }
 
-function resolvePortfolioProjectSpan(
+export function resolvePortfolioProjectSpan(
   project: ProjectRecord,
   tasks: readonly TaskRecord[],
   milestones: readonly MilestoneRecord[],
@@ -293,9 +293,26 @@ function resolvePortfolioProjectSpan(
   }
 
   if (explicitStart) {
+    // Do not fabricate endDate = startDate (which would falsely flag active
+    // projects as overdue the next day). Use latest task/milestone date if later.
+    const candidateEnds: string[] = [];
+    for (const task of tasks) {
+      if (task.dueDate && isValidIsoDate(task.dueDate)) {
+        candidateEnds.push(task.dueDate);
+      }
+    }
+    for (const ms of milestones) {
+      const d = ms.plannedDate ?? ms.actualDate;
+      if (d && isValidIsoDate(d)) {
+        candidateEnds.push(d);
+      }
+    }
+    candidateEnds.sort(compareIsoDates);
+    const latest = candidateEnds[candidateEnds.length - 1] ?? null;
     return {
       startDate: explicitStart,
-      endDate: explicitStart,
+      endDate:
+        latest && compareIsoDates(latest, explicitStart) >= 0 ? latest : null,
       dateSource: "explicit",
     };
   }
@@ -318,7 +335,7 @@ function resolvePortfolioProjectSpan(
     }
   }
   for (const ms of milestones) {
-    const d = ms.actualDate ?? ms.plannedDate;
+    const d = ms.plannedDate ?? ms.actualDate;
     if (d && isValidIsoDate(d)) {
       dates.push(d);
     }
@@ -1203,7 +1220,7 @@ export function buildPortfolioTimelineLayout(
       allDates.push(item.startDate, item.endDate);
       const msList = milestonesByProject.get(item.project.id) ?? [];
       for (const ms of msList) {
-        const d = ms.actualDate ?? ms.plannedDate;
+        const d = ms.plannedDate ?? ms.actualDate;
         if (d && isValidIsoDate(d)) {
           allDates.push(d);
         }
@@ -1219,15 +1236,22 @@ export function buildPortfolioTimelineLayout(
 
   const pad = SCALE_PADDING_DAYS[scale];
   const timelineStart = alignTimelineStart(addIsoDays(minDate, -pad), scale);
-  const timelineEnd = addIsoDays(maxDate, pad);
-  const totalDays = Math.max(30, diffIsoDays(timelineStart, timelineEnd) + 1);
+  const rawTimelineEnd = addIsoDays(maxDate, pad);
+  // Clamp extreme date outliers (e.g. typo year 2099) to 5 years to prevent UI freeze
+  const MAX_PORTFOLIO_TIMELINE_DAYS = 1825;
+  const rawTotalDays = Math.max(
+    30,
+    diffIsoDays(timelineStart, rawTimelineEnd) + 1,
+  );
+  const totalDays = Math.min(MAX_PORTFOLIO_TIMELINE_DAYS, rawTotalDays);
+  const timelineEnd = addIsoDays(timelineStart, totalDays - 1);
   const totalWidth = Math.max(600, Math.round(totalDays * pxPerDay));
 
   const ticks = buildPortfolioTicks(timelineStart, totalDays, scale, pxPerDay);
 
   const todayOffset = diffIsoDays(timelineStart, todayIso);
   const todayX =
-    todayOffset >= 0 && todayOffset <= totalDays
+    todayOffset >= 0 && todayOffset < totalDays
       ? Math.round(todayOffset * pxPerDay + pxPerDay / 2)
       : null;
 
@@ -1269,7 +1293,7 @@ export function buildPortfolioTimelineLayout(
       const milestonePins: PortfolioTimelineMilestonePin[] = [];
       const msList = milestonesByProject.get(item.project.id) ?? [];
       for (const ms of msList) {
-        const date = ms.actualDate ?? ms.plannedDate;
+        const date = ms.plannedDate ?? ms.actualDate;
         if (!date || !isValidIsoDate(date)) continue;
         const msOffset = diffIsoDays(timelineStart, date);
         const pinX = Math.round(msOffset * pxPerDay + pxPerDay / 2);
@@ -1322,7 +1346,8 @@ function alignTimelineStart(iso: string, scale: PortfolioScale): string {
 
   if (scale === "week") {
     const dow = getIsoDayOfWeek(iso);
-    return addIsoDays(iso, -(dow - 1));
+    const daysSinceMonday = dow === 0 ? 6 : dow - 1;
+    return addIsoDays(iso, -daysSinceMonday);
   }
   if (scale === "month") {
     return `${parts.year}-${String(parts.month).padStart(2, "0")}-01`;

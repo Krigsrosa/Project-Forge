@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "minAppVersion": "1.5.0",
   "description": "Generic, extensible, offline-first project management inside Obsidian using Markdown notes as the single source of truth.",
-  "author": "Project Forge Contributors",
+  "author": "Krigor Rosa",
   "authorUrl": "https://github.com/Krigsrosa/Project-Forge",
   "isDesktopOnly": false
 }

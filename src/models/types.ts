@@ -171,6 +171,15 @@ export interface ProjectForgeSettings {
   automationFeatures: KnowledgeAutomationFeatures;
   automationSummaryWindowDays: number;
   openViewOnStartup: boolean;
+  language: "auto" | "en" | "pt-BR" | "es";
+  obsidianTasksCompat: boolean;
+  dailyNotesFolder: string;
+  workingDays: number[];
+  holidays: string[];
+  weeklyCapacityHours: number;
+  kanbanAgingDays: number;
+  defaultCurrency: string;
+  pomodoroFocusMinutes: number;
 }
 
 /**
@@ -190,6 +199,8 @@ export interface ProjectMetadata {
   progressMode: ProgressMode;
   owner: string;
   tags: string[];
+  budget?: number | null;
+  currency?: string;
   customProperties: Record<string, unknown>;
 }
 
@@ -233,6 +244,27 @@ export interface TaskRecord {
    */
   baselineDueDate?: string | null;
   /**
+   * Optional recurrence rule (e.g. "daily", "weekly", "monthly", "every 2 weeks").
+   */
+  recurrence?: string | null;
+  /**
+   * Optional ISO date when the task entered `in-progress` (for Cycle Time / Aging).
+   */
+  startedDate?: string | null;
+  /**
+   * Optional planned and actual monetary cost for lightweight Budget / EVM tracking.
+   */
+  cost?: number | null;
+  actualCost?: number | null;
+  /**
+   * Storage mode: inline checklist item in project note (default) or standalone Task-per-Note.
+   */
+  storageMode?: "inline" | "note";
+  /**
+   * Vault-relative path when `storageMode === "note"`.
+   */
+  noteFilePath?: string;
+  /**
    * 0-based line index inside the parent project note (ephemeral runtime pointer).
    */
   lineIndex: number;
@@ -260,6 +292,10 @@ export interface CreateTaskInput {
   actualHours?: number | null;
   baselineStartDate?: string | null;
   baselineDueDate?: string | null;
+  recurrence?: string | null;
+  startedDate?: string | null;
+  cost?: number | null;
+  actualCost?: number | null;
 }
 
 export interface UpdateTaskInput {
@@ -280,6 +316,10 @@ export interface UpdateTaskInput {
   actualHours?: number | null;
   baselineStartDate?: string | null;
   baselineDueDate?: string | null;
+  recurrence?: string | null;
+  startedDate?: string | null;
+  cost?: number | null;
+  actualCost?: number | null;
 }
 
 export interface TaskFilter {
@@ -795,7 +835,11 @@ export type ExternalProviderId =
   | "google-drive"
   | "sharepoint"
   | "planner"
-  | "teams";
+  | "teams"
+  | "jira"
+  | "linear"
+  | "trello"
+  | "caldav";
 
 export const EXTERNAL_PROVIDER_IDS: readonly ExternalProviderId[] = [
   "generic",
@@ -805,6 +849,10 @@ export const EXTERNAL_PROVIDER_IDS: readonly ExternalProviderId[] = [
   "sharepoint",
   "planner",
   "teams",
+  "jira",
+  "linear",
+  "trello",
+  "caldav",
 ];
 
 export interface ExternalLinkRecord {

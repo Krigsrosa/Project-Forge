@@ -29,6 +29,7 @@ import {
   parseMilestonesFromMarkdown,
   parseTasksFromMarkdown,
 } from "./TaskMilestoneParser";
+import { parseTaskFromNoteFrontmatter } from "./TaskNoteParser";
 
 /**
  * Ephemeral, 100% reconstructable in-memory index of all recognized Project
@@ -55,6 +56,9 @@ export class ProjectIndexer {
   private readonly issuesByProjectId = new Map<string, IssueRecord[]>();
   private readonly changeLogByProjectId = new Map<string, ChangeLogEntry[]>();
   private readonly linksByProjectId = new Map<string, ExternalLinkRecord[]>();
+  private readonly duplicateProjectIds = new Map<string, string[]>();
+  private readonly noteTasksByPath = new Map<string, TaskRecord>();
+  private rebuildGeneration = 0;
 
   constructor(
     repository: FrontmatterRepository,
@@ -71,22 +75,121 @@ export class ProjectIndexer {
    * change log, and external link index from current vault files.
    */
   async rebuildIndex(): Promise<ProjectRecord[]> {
-    this.byPath.clear();
-    this.pathById.clear();
-    this.frontmatterByPath.clear();
-    this.tasksByProjectId.clear();
-    this.milestonesByProjectId.clear();
-    this.decisionsByProjectId.clear();
-    this.labTestsByProjectId.clear();
-    this.risksByProjectId.clear();
-    this.issuesByProjectId.clear();
-    this.changeLogByProjectId.clear();
-    this.linksByProjectId.clear();
-
+    const generation = ++this.rebuildGeneration;
     const files = this.repository.getMarkdownFiles();
+    const reverseLinksMap = this.repository.buildReverseLinksMap();
+
+    const nextByPath = new Map<string, ProjectRecord>();
+    const nextPathById = new Map<string, string>();
+    const nextFrontmatterByPath = new Map<string, Record<string, unknown>>();
+    const nextTasksByProjectId = new Map<string, TaskRecord[]>();
+    const nextMilestonesByProjectId = new Map<string, MilestoneRecord[]>();
+    const nextDecisionsByProjectId = new Map<string, DecisionRecord[]>();
+    const nextLabTestsByProjectId = new Map<string, LabTestRecord[]>();
+    const nextRisksByProjectId = new Map<string, RiskRecord[]>();
+    const nextIssuesByProjectId = new Map<string, IssueRecord[]>();
+    const nextChangeLogByProjectId = new Map<string, ChangeLogEntry[]>();
+    const nextLinksByProjectId = new Map<string, ExternalLinkRecord[]>();
+    const nextDuplicateIds = new Map<string, string[]>();
+    const nextNoteTasksByPath = new Map<string, TaskRecord>();
+    const settings = this.getSettings();
+
     for (const file of files) {
-      await this.indexFileInternal(file);
+      if (generation !== this.rebuildGeneration) {
+        return this.getAllProjects();
+      }
+      const parsed = await this.parseFileForIndex(
+        file,
+        undefined,
+        undefined,
+        reverseLinksMap,
+      );
+      if (!parsed) {
+        const fm = this.repository.readFrontmatter(file);
+        const noteTask = parseTaskFromNoteFrontmatter(
+          normalizeFolderPath(file.path),
+          file.basename,
+          fm,
+          settings.defaultPriority,
+        );
+        if (noteTask) {
+          nextNoteTasksByPath.set(normalizeFolderPath(file.path), noteTask);
+        }
+        continue;
+      }
+      const {
+        normalizedPath,
+        frontmatter,
+        record,
+        tasks,
+        milestones,
+        decisions,
+        labTests,
+        risks,
+        issues,
+        changeLog,
+        externalLinks,
+      } = parsed;
+
+      nextFrontmatterByPath.set(normalizedPath, frontmatter);
+      nextByPath.set(normalizedPath, record);
+
+      const existingPathForId = nextPathById.get(record.id);
+      if (existingPathForId && existingPathForId !== normalizedPath) {
+        const dupList = nextDuplicateIds.get(record.id) ?? [existingPathForId];
+        if (!dupList.includes(normalizedPath)) {
+          dupList.push(normalizedPath);
+        }
+        nextDuplicateIds.set(record.id, dupList);
+      } else {
+        nextPathById.set(record.id, normalizedPath);
+        nextTasksByProjectId.set(record.id, tasks);
+        nextMilestonesByProjectId.set(record.id, milestones);
+        nextDecisionsByProjectId.set(record.id, decisions);
+        nextLabTestsByProjectId.set(record.id, labTests);
+        nextRisksByProjectId.set(record.id, risks);
+        nextIssuesByProjectId.set(record.id, issues);
+        nextChangeLogByProjectId.set(record.id, changeLog);
+        nextLinksByProjectId.set(record.id, externalLinks);
+      }
     }
+
+    if (generation !== this.rebuildGeneration) {
+      return this.getAllProjects();
+    }
+
+    this.byPath.clear();
+    for (const [k, v] of nextByPath) this.byPath.set(k, v);
+    this.pathById.clear();
+    for (const [k, v] of nextPathById) this.pathById.set(k, v);
+    this.frontmatterByPath.clear();
+    for (const [k, v] of nextFrontmatterByPath)
+      this.frontmatterByPath.set(k, v);
+    this.tasksByProjectId.clear();
+    for (const [k, v] of nextTasksByProjectId) this.tasksByProjectId.set(k, v);
+    this.milestonesByProjectId.clear();
+    for (const [k, v] of nextMilestonesByProjectId)
+      this.milestonesByProjectId.set(k, v);
+    this.decisionsByProjectId.clear();
+    for (const [k, v] of nextDecisionsByProjectId)
+      this.decisionsByProjectId.set(k, v);
+    this.labTestsByProjectId.clear();
+    for (const [k, v] of nextLabTestsByProjectId)
+      this.labTestsByProjectId.set(k, v);
+    this.risksByProjectId.clear();
+    for (const [k, v] of nextRisksByProjectId) this.risksByProjectId.set(k, v);
+    this.issuesByProjectId.clear();
+    for (const [k, v] of nextIssuesByProjectId)
+      this.issuesByProjectId.set(k, v);
+    this.changeLogByProjectId.clear();
+    for (const [k, v] of nextChangeLogByProjectId)
+      this.changeLogByProjectId.set(k, v);
+    this.linksByProjectId.clear();
+    for (const [k, v] of nextLinksByProjectId) this.linksByProjectId.set(k, v);
+    this.duplicateProjectIds.clear();
+    for (const [k, v] of nextDuplicateIds) this.duplicateProjectIds.set(k, v);
+    this.noteTasksByPath.clear();
+    for (const [k, v] of nextNoteTasksByPath) this.noteTasksByPath.set(k, v);
 
     const projects = this.getAllProjects();
     this.eventBus.emit("projects:changed", { count: projects.length });
@@ -162,22 +265,27 @@ export class ProjectIndexer {
     const normalizedPath = normalizeFolderPath(filePath);
     const existing = this.byPath.get(normalizedPath);
     this.frontmatterByPath.delete(normalizedPath);
+    const hadNoteTask = this.noteTasksByPath.delete(normalizedPath);
     if (!existing) {
-      return false;
+      if (hadNoteTask) {
+        this.eventBus.emit("projects:changed", { count: this.byPath.size });
+      }
+      return hadNoteTask;
     }
 
     this.byPath.delete(normalizedPath);
     if (this.pathById.get(existing.id) === normalizedPath) {
       this.pathById.delete(existing.id);
+      this.tasksByProjectId.delete(existing.id);
+      this.milestonesByProjectId.delete(existing.id);
+      this.decisionsByProjectId.delete(existing.id);
+      this.labTestsByProjectId.delete(existing.id);
+      this.risksByProjectId.delete(existing.id);
+      this.issuesByProjectId.delete(existing.id);
+      this.changeLogByProjectId.delete(existing.id);
+      this.linksByProjectId.delete(existing.id);
     }
-    this.tasksByProjectId.delete(existing.id);
-    this.milestonesByProjectId.delete(existing.id);
-    this.decisionsByProjectId.delete(existing.id);
-    this.labTestsByProjectId.delete(existing.id);
-    this.risksByProjectId.delete(existing.id);
-    this.issuesByProjectId.delete(existing.id);
-    this.changeLogByProjectId.delete(existing.id);
-    this.linksByProjectId.delete(existing.id);
+    this.removePathFromDuplicates(existing.id, normalizedPath);
 
     this.eventBus.emit("project:deleted", {
       filePath: normalizedPath,
@@ -199,15 +307,16 @@ export class ProjectIndexer {
       this.byPath.delete(normalizedOld);
       if (this.pathById.get(existing.id) === normalizedOld) {
         this.pathById.delete(existing.id);
+        this.tasksByProjectId.delete(existing.id);
+        this.milestonesByProjectId.delete(existing.id);
+        this.decisionsByProjectId.delete(existing.id);
+        this.labTestsByProjectId.delete(existing.id);
+        this.risksByProjectId.delete(existing.id);
+        this.issuesByProjectId.delete(existing.id);
+        this.changeLogByProjectId.delete(existing.id);
+        this.linksByProjectId.delete(existing.id);
       }
-      this.tasksByProjectId.delete(existing.id);
-      this.milestonesByProjectId.delete(existing.id);
-      this.decisionsByProjectId.delete(existing.id);
-      this.labTestsByProjectId.delete(existing.id);
-      this.risksByProjectId.delete(existing.id);
-      this.issuesByProjectId.delete(existing.id);
-      this.changeLogByProjectId.delete(existing.id);
-      this.linksByProjectId.delete(existing.id);
+      this.removePathFromDuplicates(existing.id, normalizedOld);
     }
 
     const liveFm = this.repository.readFrontmatter(file);
@@ -240,7 +349,16 @@ export class ProjectIndexer {
   }
 
   getTasksByProjectId(projectId: string): TaskRecord[] {
-    return [...(this.tasksByProjectId.get(projectId) ?? [])];
+    const inlineTasks = this.tasksByProjectId.get(projectId) ?? [];
+    const merged: TaskRecord[] = [...inlineTasks];
+    const seenIds = new Set(inlineTasks.map((t) => t.id));
+    for (const noteTask of this.noteTasksByPath.values()) {
+      if (noteTask.projectId === projectId && !seenIds.has(noteTask.id)) {
+        merged.push(noteTask);
+        seenIds.add(noteTask.id);
+      }
+    }
+    return merged;
   }
 
   getAllTasks(): TaskRecord[] {
@@ -331,6 +449,27 @@ export class ProjectIndexer {
     return this.pathById.has(projectId);
   }
 
+  getDuplicateProjectIds(): Map<string, string[]> {
+    const copy = new Map<string, string[]>();
+    for (const [id, paths] of this.duplicateProjectIds) {
+      copy.set(id, [...paths]);
+    }
+    return copy;
+  }
+
+  private removePathFromDuplicates(projectId: string, filePath: string): void {
+    const dup = this.duplicateProjectIds.get(projectId);
+    if (!dup) {
+      return;
+    }
+    const remaining = dup.filter((p) => p !== filePath);
+    if (remaining.length <= 1) {
+      this.duplicateProjectIds.delete(projectId);
+    } else {
+      this.duplicateProjectIds.set(projectId, remaining);
+    }
+  }
+
   hasProjectWithNameInFolder(
     projectName: string,
     folderPath: string,
@@ -356,28 +495,26 @@ export class ProjectIndexer {
     return false;
   }
 
-  private async indexFileInternal(
+  private async parseFileForIndex(
     file: TFile,
     overrideFrontmatter?: Record<string, unknown> | null,
     overrideContent?: string,
-  ): Promise<ProjectRecord | null> {
+    reverseLinksMap?: ReadonlyMap<string, readonly string[]>,
+  ): Promise<{
+    normalizedPath: string;
+    frontmatter: Record<string, unknown>;
+    record: ProjectRecord;
+    tasks: TaskRecord[];
+    milestones: MilestoneRecord[];
+    decisions: DecisionRecord[];
+    labTests: LabTestRecord[];
+    risks: RiskRecord[];
+    issues: IssueRecord[];
+    changeLog: ChangeLogEntry[];
+    externalLinks: ExternalLinkRecord[];
+  } | null> {
     const settings = this.getSettings();
     const normalizedPath = normalizeFolderPath(file.path);
-
-    const previous = this.byPath.get(normalizedPath);
-    if (previous) {
-      if (this.pathById.get(previous.id) === normalizedPath) {
-        this.pathById.delete(previous.id);
-      }
-      this.tasksByProjectId.delete(previous.id);
-      this.milestonesByProjectId.delete(previous.id);
-      this.decisionsByProjectId.delete(previous.id);
-      this.labTestsByProjectId.delete(previous.id);
-      this.risksByProjectId.delete(previous.id);
-      this.issuesByProjectId.delete(previous.id);
-      this.changeLogByProjectId.delete(previous.id);
-      this.linksByProjectId.delete(previous.id);
-    }
 
     if (
       !isPathInScope(
@@ -386,7 +523,6 @@ export class ProjectIndexer {
         settings.excludedFolders,
       )
     ) {
-      this.byPath.delete(normalizedPath);
       return null;
     }
 
@@ -402,12 +538,8 @@ export class ProjectIndexer {
         : null);
 
     if (!frontmatter) {
-      this.byPath.delete(normalizedPath);
-      this.frontmatterByPath.delete(normalizedPath);
       return null;
     }
-
-    this.frontmatterByPath.set(normalizedPath, { ...frontmatter });
 
     const quickRecord = parseProjectFromFrontmatter(
       normalizedPath,
@@ -416,7 +548,6 @@ export class ProjectIndexer {
       settings,
     );
     if (!quickRecord) {
-      this.byPath.delete(normalizedPath);
       return null;
     }
 
@@ -454,13 +585,19 @@ export class ProjectIndexer {
     const achievedMilestones = milestones.filter(
       (m) => m.status === "achieved",
     ).length;
+    const upcomingMilestones = milestones.filter(
+      (m) => m.status === "planned" || m.status === "in-progress",
+    ).length;
     const milestoneSummary = {
       total: milestones.length,
       achieved: achievedMilestones,
-      upcoming: milestones.length - achievedMilestones,
+      upcoming: upcomingMilestones,
     };
 
-    const relatedNotePaths = this.repository.getRelatedNotePaths(file);
+    const relatedNotePaths = this.repository.getRelatedNotePaths(
+      file,
+      reverseLinksMap,
+    );
 
     const record = parseProjectFromFrontmatter(
       normalizedPath,
@@ -476,20 +613,81 @@ export class ProjectIndexer {
     );
 
     if (!record) {
-      this.byPath.delete(normalizedPath);
       return null;
     }
 
-    this.byPath.set(normalizedPath, record);
-    this.pathById.set(record.id, normalizedPath);
-    this.tasksByProjectId.set(record.id, tasks);
-    this.milestonesByProjectId.set(record.id, milestones);
-    this.decisionsByProjectId.set(record.id, decisions);
-    this.labTestsByProjectId.set(record.id, labTests);
-    this.risksByProjectId.set(record.id, risks);
-    this.issuesByProjectId.set(record.id, issues);
-    this.changeLogByProjectId.set(record.id, changeLog);
-    this.linksByProjectId.set(record.id, externalLinks);
-    return record;
+    return {
+      normalizedPath,
+      frontmatter: { ...frontmatter },
+      record,
+      tasks,
+      milestones,
+      decisions,
+      labTests,
+      risks,
+      issues,
+      changeLog,
+      externalLinks,
+    };
+  }
+
+  private async indexFileInternal(
+    file: TFile,
+    overrideFrontmatter?: Record<string, unknown> | null,
+    overrideContent?: string,
+  ): Promise<ProjectRecord | null> {
+    const normalizedPath = normalizeFolderPath(file.path);
+
+    const previous = this.byPath.get(normalizedPath);
+    if (previous) {
+      if (this.pathById.get(previous.id) === normalizedPath) {
+        this.pathById.delete(previous.id);
+        this.tasksByProjectId.delete(previous.id);
+        this.milestonesByProjectId.delete(previous.id);
+        this.decisionsByProjectId.delete(previous.id);
+        this.labTestsByProjectId.delete(previous.id);
+        this.risksByProjectId.delete(previous.id);
+        this.issuesByProjectId.delete(previous.id);
+        this.changeLogByProjectId.delete(previous.id);
+        this.linksByProjectId.delete(previous.id);
+      }
+      this.removePathFromDuplicates(previous.id, normalizedPath);
+    }
+
+    const parsed = await this.parseFileForIndex(
+      file,
+      overrideFrontmatter,
+      overrideContent,
+    );
+    if (!parsed) {
+      this.byPath.delete(normalizedPath);
+      this.frontmatterByPath.delete(normalizedPath);
+      return null;
+    }
+
+    this.frontmatterByPath.set(normalizedPath, parsed.frontmatter);
+    this.byPath.set(normalizedPath, parsed.record);
+
+    const existingOwnerPath = this.pathById.get(parsed.record.id);
+    if (existingOwnerPath && existingOwnerPath !== normalizedPath) {
+      const dupList = this.duplicateProjectIds.get(parsed.record.id) ?? [
+        existingOwnerPath,
+      ];
+      if (!dupList.includes(normalizedPath)) {
+        dupList.push(normalizedPath);
+      }
+      this.duplicateProjectIds.set(parsed.record.id, dupList);
+    } else {
+      this.pathById.set(parsed.record.id, normalizedPath);
+      this.tasksByProjectId.set(parsed.record.id, parsed.tasks);
+      this.milestonesByProjectId.set(parsed.record.id, parsed.milestones);
+      this.decisionsByProjectId.set(parsed.record.id, parsed.decisions);
+      this.labTestsByProjectId.set(parsed.record.id, parsed.labTests);
+      this.risksByProjectId.set(parsed.record.id, parsed.risks);
+      this.issuesByProjectId.set(parsed.record.id, parsed.issues);
+      this.changeLogByProjectId.set(parsed.record.id, parsed.changeLog);
+      this.linksByProjectId.set(parsed.record.id, parsed.externalLinks);
+    }
+    return parsed.record;
   }
 }

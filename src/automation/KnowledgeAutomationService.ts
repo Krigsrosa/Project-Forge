@@ -250,21 +250,51 @@ export class KnowledgeAutomationService {
     const alreadyLinkedPaths = new Set<string>(existing.map((n) => n.filePath));
     const projectTasks = this.indexer.getTasksByProjectId(projectId);
 
+    const projectTokens = project.name
+      .toLowerCase()
+      .split(/[^a-z0-9]+/)
+      .filter((t) => t.length >= 3);
+    const projectTags = new Set(project.tags.map((t) => t.toLowerCase()));
+    const reverseLinks = this.fmRepo.buildReverseLinksMap();
+
+    // Metadata-first pre-filter avoids reading every note in large vaults
+    const MAX_CONTENT_READS = 80;
+    let contentReads = 0;
+
     const candidates: CandidateVaultNoteInput[] = [];
     for (const file of this.fmRepo.getMarkdownFiles()) {
       if (file.path === project.filePath || alreadyLinkedPaths.has(file.path)) {
         continue;
       }
-      // Do not suggest other project root notes as ordinary attachments
       if (this.indexer.getByPath(file.path) !== null) {
         continue;
       }
 
       const fm = this.fmRepo.readFrontmatter(file);
       const tags = coerceFrontmatterTags(fm?.tags);
-      const content = await this.fmRepo.readContent(file);
-      const previewText = content.slice(0, 600);
-      const outgoingLinks = this.fmRepo.getRelatedNotePaths(file);
+      const pathLower = file.path.toLowerCase();
+      const baseLower = file.basename.toLowerCase();
+
+      const sameFolder =
+        project.folderPath.length > 0 &&
+        pathLower.startsWith(`${project.folderPath.toLowerCase()}/`);
+      const sharedTag = tags.some((t) => projectTags.has(t.toLowerCase()));
+      const nameTokenMatch = projectTokens.some((tok) =>
+        baseLower.includes(tok),
+      );
+      const outgoingLinks = this.fmRepo.getRelatedNotePaths(file, reverseLinks);
+      const linksToProject = outgoingLinks.includes(project.filePath);
+
+      if (!sameFolder && !sharedTag && !nameTokenMatch && !linksToProject) {
+        continue;
+      }
+
+      let previewText = "";
+      if (contentReads < MAX_CONTENT_READS) {
+        contentReads += 1;
+        const content = await this.fmRepo.readContent(file);
+        previewText = content.slice(0, 600);
+      }
 
       candidates.push({
         filePath: file.path,

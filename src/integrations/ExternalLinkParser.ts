@@ -5,6 +5,11 @@ import {
   type ExternalLinkRecord,
   type ExternalProviderId,
 } from "../models/types";
+import {
+  buildIgnoredLineMask,
+  findSafeLineByExplicitId,
+  getLineIndent,
+} from "../core/MarkdownSectionUtils";
 import { isValidForgeId } from "../utils/identifiers";
 
 const INLINE_FIELD_PATTERN = /\[([a-z_]+)::\s*([^\]]*)\]/gi;
@@ -383,7 +388,8 @@ export function serializeExternalLinkLine(
   link: Omit<ExternalLinkRecord, "lineIndex" | "hasExplicitId">,
 ): string {
   const safeLabel = sanitizeLinkLabel(link.label) || link.url;
-  const parts: string[] = [`- [${safeLabel}](${link.url})`];
+  const safeUrl = link.url.replace(/\(/g, "%28").replace(/\)/g, "%29");
+  const parts: string[] = [`- [${safeLabel}](${safeUrl})`];
   parts.push(`[id:: ${link.id}]`);
   parts.push(`[kind:: ${link.kind}]`);
   if (link.provider !== "generic") {
@@ -399,11 +405,7 @@ export function serializeExternalLinkLine(
 }
 
 function findLineByExplicitId(lines: readonly string[], id: string): number {
-  const pattern = new RegExp(`\\[id::\\s*${id}\\s*\\]`, "i");
-  for (let i = 0; i < lines.length; i++) {
-    if (pattern.test(lines[i] ?? "")) return i;
-  }
-  return -1;
+  return findSafeLineByExplicitId(lines, id);
 }
 
 function findSectionInsertIndex(
@@ -466,18 +468,22 @@ export function upsertExternalLinkInMarkdown(
   const lines = content.split(/\r?\n/);
   const serialized = serializeExternalLinkLine(link);
 
+  const ignored = buildIgnoredLineMask(lines);
   let targetIdx = findLineByExplicitId(lines, link.id);
   if (
     targetIdx === -1 &&
     existingLineIndex !== undefined &&
     existingLineIndex >= 0 &&
-    existingLineIndex < lines.length
+    existingLineIndex < lines.length &&
+    !ignored[existingLineIndex] &&
+    BULLET_LINE_PATTERN.test(lines[existingLineIndex] ?? "")
   ) {
     targetIdx = existingLineIndex;
   }
 
   if (targetIdx !== -1) {
-    lines[targetIdx] = serialized;
+    const indent = getLineIndent(lines[targetIdx] ?? "");
+    lines[targetIdx] = `${indent}${serialized}`;
     return lines.join(eol);
   }
 
@@ -509,12 +515,15 @@ export function deleteExternalLinkFromMarkdown(
   const eol = content.includes("\r\n") ? "\r\n" : "\n";
   const lines = content.split(/\r?\n/);
 
+  const ignored = buildIgnoredLineMask(lines);
   let targetIdx = findLineByExplicitId(lines, linkId);
   if (
     targetIdx === -1 &&
     existingLineIndex !== undefined &&
     existingLineIndex >= 0 &&
-    existingLineIndex < lines.length
+    existingLineIndex < lines.length &&
+    !ignored[existingLineIndex] &&
+    BULLET_LINE_PATTERN.test(lines[existingLineIndex] ?? "")
   ) {
     targetIdx = existingLineIndex;
   }

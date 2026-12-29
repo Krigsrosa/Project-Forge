@@ -12,13 +12,21 @@ import type {
 } from "../models/types";
 import type { MarkdownRepository } from "../storage/MarkdownRepository";
 import {
+  addIsoDays,
   formatLocalDateToIso,
   isValidDateRange,
   isValidIsoDate,
 } from "../utils/dates";
 import { generateTaskId, isValidForgeId } from "../utils/identifiers";
-import { isValidProgress, parseOptionList } from "../utils/validation";
+import { isValidProgress } from "../utils/validation";
+import { normalizeNotePathList } from "./MarkdownSectionUtils";
 import type { ProjectIndexer } from "./ProjectIndexer";
+import { sanitizeFileName } from "./ProjectParser";
+import {
+  computeNextOccurrence,
+  parseRecurrenceRule,
+} from "./RecurrenceEngine";
+import { buildTaskNoteMarkdown } from "./TaskNoteParser";
 import {
   computeProjectProgressSummary,
   deleteTaskFromMarkdown,
@@ -176,6 +184,15 @@ export class TaskService {
       actualHours,
       baselineStartDate,
       baselineDueDate,
+      recurrence: input.recurrence ?? null,
+      startedDate:
+        input.startedDate !== undefined
+          ? input.startedDate
+          : status === "in-progress"
+            ? todayIso
+            : null,
+      cost: input.cost ?? null,
+      actualCost: input.actualCost ?? null,
     };
 
     const updatedMarkdown = await this.markdownRepo.processMarkdown(
@@ -322,6 +339,22 @@ export class TaskService {
       actualHours,
       baselineStartDate,
       baselineDueDate,
+      recurrence:
+        updates.recurrence !== undefined
+          ? updates.recurrence
+          : (existing.recurrence ?? null),
+      startedDate:
+        updates.startedDate !== undefined
+          ? updates.startedDate
+          : status === "in-progress" && !existing.startedDate
+            ? todayIso
+            : (existing.startedDate ?? null),
+      cost:
+        updates.cost !== undefined ? updates.cost : (existing.cost ?? null),
+      actualCost:
+        updates.actualCost !== undefined
+          ? updates.actualCost
+          : (existing.actualCost ?? null),
     };
 
     const updatedMarkdown = await this.markdownRepo.processMarkdown(
@@ -352,7 +385,7 @@ export class TaskService {
     }
 
     const nextStatus: TaskStatus = existing.status === "done" ? "todo" : "done";
-    return this.updateTask(
+    const updated = await this.updateTask(
       projectId,
       taskId,
       {
@@ -362,6 +395,39 @@ export class TaskService {
       },
       todayIso,
     );
+
+    // Feature B.8: Spawn next instance when completing a recurring task
+    if (nextStatus === "done" && existing.recurrence) {
+      const rule = parseRecurrenceRule(existing.recurrence);
+      if (rule) {
+        const settings = this.getSettings();
+        const calendar = {
+          workingDays: settings.workingDays,
+          holidays: settings.holidays,
+        };
+        const anchorDue = existing.dueDate ?? todayIso;
+        const nextDue = computeNextOccurrence(anchorDue, rule, calendar);
+        const nextStart = existing.startDate
+          ? computeNextOccurrence(existing.startDate, rule, calendar)
+          : null;
+        await this.createTask(projectId, {
+          title: existing.title,
+          description: existing.description,
+          status: "todo",
+          category: existing.category,
+          priority: existing.priority,
+          startDate: nextStart,
+          dueDate: nextDue,
+          owner: existing.owner,
+          estimatedHours: existing.estimatedHours ?? null,
+          cost: existing.cost ?? null,
+          recurrence: existing.recurrence,
+          relatedNotes: existing.relatedNotes,
+        });
+      }
+    }
+
+    return updated;
   }
 
   async deleteTask(projectId: string, taskId: string): Promise<boolean> {
@@ -404,6 +470,101 @@ export class TaskService {
       project?.filePath ?? "",
       newLeaf,
     );
+  }
+
+  getTasksByProject(projectId: string): TaskRecord[] {
+    return this.getTasksForProject(projectId);
+  }
+
+  getTaskById(projectId: string, taskId: string): TaskRecord | null {
+    return (
+      this.indexer
+        .getTasksByProjectId(projectId)
+        .find((t) => t.id === taskId) ?? null
+    );
+  }
+
+  /**
+   * Promotes an inline task to a standalone Task-per-Note file (`type: task`,
+   * `project_id: pf-*`, `project_forge_id: pft-*`) under `<projectFolder>/tasks/`
+   * while removing the inline checklist line to keep a single source of truth.
+   */
+  async promoteTaskToNote(
+    projectId: string,
+    taskId: string,
+    createFile: (
+      folder: string,
+      fileName: string,
+      content: string,
+    ) => Promise<{ path: string }>,
+  ): Promise<string> {
+    const { project, file } = this.requireProjectFile(projectId);
+    const existing = this.getTaskById(projectId, taskId);
+    if (!existing) {
+      throw new Error(`Task "${taskId}" not found.`);
+    }
+    if (existing.storageMode === "note" && existing.noteFilePath) {
+      return existing.noteFilePath;
+    }
+
+    const tasksFolder = project.folderPath
+      ? `${project.folderPath}/tasks`
+      : "Tasks";
+    const fileName = sanitizeFileName(`${existing.title} (${existing.id})`);
+    const markdown = buildTaskNoteMarkdown(
+      existing,
+      project.name,
+      project.filePath,
+    );
+    const created = await createFile(tasksFolder, fileName, markdown);
+
+    await this.markdownRepo.processMarkdown(file, (content) => {
+      const removed = deleteTaskFromMarkdown(
+        content,
+        existing.id,
+        existing.lineIndex,
+      );
+      return removed.content;
+    });
+    await this.indexer.rebuildIndex();
+    return created.path;
+  }
+
+  /**
+   * Applies bulk updates (status, priority, owner, category, or date shift)
+   * across multiple tasks.
+   */
+  async bulkUpdateTasks(
+    items: ReadonlyArray<{ projectId: string; taskId: string }>,
+    updates: {
+      status?: TaskRecord["status"];
+      priority?: string;
+      owner?: string;
+      category?: TaskRecord["category"];
+      shiftDays?: number;
+    },
+  ): Promise<number> {
+    let updatedCount = 0;
+    for (const { projectId, taskId } of items) {
+      const existing = this.getTaskById(projectId, taskId);
+      if (!existing) continue;
+      const patch: UpdateTaskInput = {};
+      if (updates.status !== undefined) patch.status = updates.status;
+      if (updates.priority !== undefined) patch.priority = updates.priority;
+      if (updates.owner !== undefined) patch.owner = updates.owner;
+      if (updates.category !== undefined) patch.category = updates.category;
+      if (updates.shiftDays && updates.shiftDays !== 0) {
+        if (existing.startDate) {
+          patch.startDate = addIsoDays(existing.startDate, updates.shiftDays);
+        }
+        if (existing.dueDate) {
+          patch.dueDate = addIsoDays(existing.dueDate, updates.shiftDays);
+        }
+      }
+      await this.updateTask(projectId, taskId, patch);
+      updatedCount += 1;
+    }
+    return updatedCount;
   }
 
   private requireProjectFile(projectId: string) {
@@ -484,9 +645,7 @@ function normalizeDependencies(
 }
 
 function normalizeNotes(notes: readonly string[]): string[] {
-  return parseOptionList(notes.join(",")).map((note) =>
-    note.replace(/^\[\[|\]\]$/g, "").trim(),
-  );
+  return normalizeNotePathList(notes);
 }
 
 function normalizeParentTaskId(

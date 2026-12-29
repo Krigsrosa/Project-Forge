@@ -1,13 +1,22 @@
 import { addIcon, Notice, Plugin, TFile, type WorkspaceLeaf } from "obsidian";
 import { KnowledgeAutomationService } from "./automation/KnowledgeAutomationService";
 import { AdvancedPmService } from "./core/AdvancedPmService";
+import { serializeProjectCanvas } from "./core/CanvasExporter";
 import { EventBus } from "./core/EventBus";
+import {
+  exportGanttToMermaid,
+  exportProjectsToCsv,
+  exportToIcs,
+} from "./core/ExportEngine";
+import { generateObsidianBaseYaml } from "./core/ObsidianInterop";
 import { KnowledgeService } from "./core/KnowledgeService";
 import { MilestoneService } from "./core/MilestoneService";
 import { ProjectIndexer } from "./core/ProjectIndexer";
 import { ProjectService } from "./core/ProjectService";
 import { TaskService } from "./core/TaskService";
+import { formatTimerClock, TimerService } from "./core/TimerService";
 import { createBuiltInIntegrationAdapters } from "./integrations/adapters";
+import { createExtendedIntegrationAdapters } from "./integrations/ExtendedAdapters";
 import { CredentialStore } from "./integrations/CredentialStore";
 import { ExternalLinkService } from "./integrations/ExternalLinkService";
 import { IntegrationRegistry } from "./integrations/IntegrationAdapter";
@@ -22,6 +31,7 @@ import type {
   RiskRecord,
   TaskRecord,
 } from "./models/types";
+import { setActiveLocale } from "./i18n";
 import { createDefaultSettings, normalizeSettings } from "./settings/defaults";
 import { ProjectForgeSettingTab } from "./settings/SettingsTab";
 import { FrontmatterRepository } from "./storage/FrontmatterRepository";
@@ -67,6 +77,10 @@ import {
   PROJECT_MILESTONES_VIEW_TYPE,
 } from "./views/MilestoneListView";
 import { MilestoneModal } from "./views/MilestoneModal";
+import { registerProjectForgeCodeBlock } from "./views/CodeBlockRenderer";
+import { MyDayView, PROJECT_MY_DAY_VIEW_TYPE } from "./views/MyDayView";
+import { QuickCaptureModal } from "./views/QuickCaptureModal";
+import { VaultDoctorModal } from "./views/VaultDoctorModal";
 import { MoveRelatedNotesModal } from "./views/MoveRelatedNotesModal";
 import {
   PortfolioView,
@@ -109,6 +123,13 @@ export default class ProjectForgePlugin extends Plugin {
   externalLinkService!: ExternalLinkService;
   integrationRegistry!: IntegrationRegistry;
   knowledgeAutomationService!: KnowledgeAutomationService;
+  timerService!: TimerService;
+  private timerStatusBarEl: HTMLElement | null = null;
+  private readonly pendingFileIndexTimers = new Map<
+    string,
+    ReturnType<typeof setTimeout>
+  >();
+  private hasHandledInitialMetadataResolve = false;
 
   async onload(): Promise<void> {
     await this.loadSettings();
@@ -159,7 +180,10 @@ export default class ProjectForgePlugin extends Plugin {
       () => this.settings,
       this.credentialStore,
     );
-    for (const adapter of createBuiltInIntegrationAdapters()) {
+    for (const adapter of [
+      ...createBuiltInIntegrationAdapters(),
+      ...createExtendedIntegrationAdapters(),
+    ]) {
       this.integrationRegistry.register(adapter);
     }
     this.knowledgeAutomationService = new KnowledgeAutomationService(
@@ -169,6 +193,21 @@ export default class ProjectForgePlugin extends Plugin {
       this.taskService,
       () => this.settings,
     );
+    this.timerStatusBarEl = this.addStatusBarItem();
+    this.timerStatusBarEl.addClass("project-forge-timer-status");
+    this.timerStatusBarEl.addEventListener("click", () => {
+      void this.stopActiveTimer();
+    });
+    this.timerService = new TimerService(this.taskService, (state, elapsedSec) => {
+      if (!this.timerStatusBarEl) return;
+      if (!state) {
+        this.timerStatusBarEl.setText("");
+        return;
+      }
+      this.timerStatusBarEl.setText(
+        `⏱ ${state.taskTitle.slice(0, 24)} · ${formatTimerClock(elapsedSec)}`,
+      );
+    });
 
     this.registerView(
       PROJECT_FORGE_VIEW_TYPE,
@@ -222,6 +261,11 @@ export default class ProjectForgePlugin extends Plugin {
       PROJECT_AUTOMATION_VIEW_TYPE,
       (leaf: WorkspaceLeaf) => new AutomationView(leaf, this),
     );
+    this.registerView(
+      PROJECT_MY_DAY_VIEW_TYPE,
+      (leaf: WorkspaceLeaf) => new MyDayView(leaf, this),
+    );
+    registerProjectForgeCodeBlock(this);
 
     this.addRibbonIcon(PROJECT_EXPLORER_ICON, "Open Project Explorer", () => {
       void this.openProjectExplorer();
@@ -449,6 +493,78 @@ export default class ProjectForgePlugin extends Plugin {
     });
 
     this.addCommand({
+      id: "open-my-day-view",
+      name: "Open My Day & Weekly Focus",
+      callback: () => {
+        void this.openMyDayView();
+      },
+    });
+
+    this.addCommand({
+      id: "quick-capture-task",
+      name: "Quick capture task (natural syntax)",
+      callback: () => {
+        this.openQuickCaptureModal();
+      },
+    });
+
+    this.addCommand({
+      id: "export-project-canvas",
+      name: "Export project map to Obsidian Canvas (.canvas)",
+      callback: () => {
+        void this.exportActiveProjectCanvas();
+      },
+    });
+
+    this.addCommand({
+      id: "generate-obsidian-base",
+      name: "Generate Obsidian Base (.base) for projects",
+      callback: () => {
+        void this.generateProjectsObsidianBase();
+      },
+    });
+
+    this.addCommand({
+      id: "run-vault-doctor",
+      name: "Run Project Doctor (Vault Audit)",
+      callback: () => {
+        new VaultDoctorModal(this.app, this).open();
+      },
+    });
+
+    this.addCommand({
+      id: "export-portfolio-ics",
+      name: "Export tasks & milestones to iCalendar (.ics)",
+      callback: () => {
+        void this.exportPortfolioIcs();
+      },
+    });
+
+    this.addCommand({
+      id: "export-portfolio-csv",
+      name: "Export portfolio projects to CSV (.csv)",
+      callback: () => {
+        void this.exportPortfolioCsv();
+      },
+    });
+
+    this.addCommand({
+      id: "copy-mermaid-gantt",
+      name: "Copy project Gantt as Mermaid diagram",
+      callback: () => {
+        void this.copyActiveProjectMermaidGantt();
+      },
+    });
+
+    this.addCommand({
+      id: "stop-active-timer",
+      name: "Stop active task timer and log hours",
+      callback: () => {
+        void this.stopActiveTimer();
+      },
+    });
+
+    this.addCommand({
       id: "open-project-forge",
       name: "Open Project Forge overview",
       callback: () => {
@@ -480,6 +596,11 @@ export default class ProjectForgePlugin extends Plugin {
   }
 
   onunload(): void {
+    this.timerService?.dispose();
+    for (const timer of this.pendingFileIndexTimers.values()) {
+      clearTimeout(timer);
+    }
+    this.pendingFileIndexTimers.clear();
     this.credentialStore?.clearAll();
     this.eventBus.clear();
   }
@@ -487,10 +608,12 @@ export default class ProjectForgePlugin extends Plugin {
   async loadSettings(): Promise<void> {
     const rawData: unknown = await this.loadData();
     this.settings = normalizeSettings(rawData);
+    setActiveLocale(this.settings.language);
   }
 
   async saveSettings(rebuildIndex = false): Promise<void> {
     this.settings = normalizeSettings(this.settings);
+    setActiveLocale(this.settings.language);
     await this.saveData(this.settings);
     if (rebuildIndex && this.projectIndexer) {
       await this.projectIndexer.rebuildIndex();
@@ -500,6 +623,142 @@ export default class ProjectForgePlugin extends Plugin {
 
   openNewProjectWizard(): void {
     new ProjectModal(this.app, this).open();
+  }
+
+  openQuickCaptureModal(): void {
+    new QuickCaptureModal(this.app, this).open();
+  }
+
+  async toggleTaskTimer(task: TaskRecord, usePomodoro = false): Promise<void> {
+    if (this.timerService.isRunningFor(task.id)) {
+      await this.stopActiveTimer();
+      return;
+    }
+    const pomodoro = usePomodoro ? this.settings.pomodoroFocusMinutes : null;
+    await this.timerService.start(task, pomodoro);
+    new Notice(`Timer started for "${task.title}".`);
+  }
+
+  async stopActiveTimer(): Promise<void> {
+    const result = await this.timerService.stop();
+    if (!result) {
+      new Notice("No active task timer.");
+      return;
+    }
+    new Notice(
+      `Stopped timer: logged ${result.loggedHours}h to "${result.taskTitle}".`,
+    );
+  }
+
+  async openMyDayView(): Promise<void> {
+    const { workspace } = this.app;
+    const existing = workspace.getLeavesOfType(PROJECT_MY_DAY_VIEW_TYPE);
+    const leaf = existing[0] ?? workspace.getLeaf("tab");
+    await leaf.setViewState({ type: PROJECT_MY_DAY_VIEW_TYPE, active: true });
+    workspace.revealLeaf(leaf);
+  }
+
+  async exportActiveProjectCanvas(projectId?: string): Promise<void> {
+    const project = projectId
+      ? this.projectService.getProjectById(projectId)
+      : this.projectService.getProjects()[0] ?? null;
+    if (!project) {
+      new Notice("No project available to export to Canvas.");
+      return;
+    }
+    const json = serializeProjectCanvas({
+      project,
+      tasks: this.taskService.getTasksByProject(project.id),
+      milestones: this.milestoneService.getMilestonesByProject(project.id),
+      decisions: this.knowledgeService.getDecisions(project.id),
+      risks: this.advancedPmService.getRisksByProject(project.id),
+      relatedNotePaths: project.relatedNotePaths,
+    });
+    const baseName = `${project.name.replace(/[\\/:*?"<>|]/g, "-")} Map`;
+    const folder = project.folderPath;
+    const filePath = folder ? `${folder}/${baseName}.canvas` : `${baseName}.canvas`;
+    const existing = this.app.vault.getAbstractFileByPath(filePath);
+    if (existing instanceof TFile) {
+      await this.app.vault.modify(existing, json);
+    } else {
+      await this.app.vault.create(filePath, json);
+    }
+    new Notice(`Exported Canvas map to ${filePath}`);
+  }
+
+  async generateProjectsObsidianBase(): Promise<void> {
+    const yaml = generateObsidianBaseYaml(this.settings);
+    const folder = this.settings.defaultProjectFolder;
+    const filePath = folder
+      ? `${folder}/Project Forge.base`
+      : "Project Forge.base";
+    const existing = this.app.vault.getAbstractFileByPath(filePath);
+    if (existing instanceof TFile) {
+      await this.app.vault.modify(existing, yaml);
+    } else {
+      await this.app.vault.create(filePath, yaml);
+    }
+    new Notice(`Generated Obsidian Base at ${filePath}`);
+  }
+
+  async exportPortfolioIcs(): Promise<void> {
+    const projects = this.projectService.getProjects();
+    const byId = new Map(projects.map((p) => [p.id, p]));
+    const tasks = projects.flatMap((p) =>
+      this.taskService.getTasksByProject(p.id),
+    );
+    const milestones = projects.flatMap((p) =>
+      this.milestoneService.getMilestonesByProject(p.id),
+    );
+    const ics = exportToIcs("Project Forge", byId, tasks, milestones);
+    const folder = this.settings.defaultProjectFolder;
+    const filePath = folder
+      ? `${folder}/Project Forge.ics`
+      : "Project Forge.ics";
+    const existing = this.app.vault.getAbstractFileByPath(filePath);
+    if (existing instanceof TFile) {
+      await this.app.vault.modify(existing, ics);
+    } else {
+      await this.app.vault.create(filePath, ics);
+    }
+    new Notice(`Exported iCalendar file to ${filePath}`);
+  }
+
+  async exportPortfolioCsv(): Promise<void> {
+    const projects = this.projectService.getProjects();
+    const csv = exportProjectsToCsv(projects);
+    const folder = this.settings.defaultProjectFolder;
+    const filePath = folder
+      ? `${folder}/Project Forge Portfolio.csv`
+      : "Project Forge Portfolio.csv";
+    const existing = this.app.vault.getAbstractFileByPath(filePath);
+    if (existing instanceof TFile) {
+      await this.app.vault.modify(existing, csv);
+    } else {
+      await this.app.vault.create(filePath, csv);
+    }
+    new Notice(`Exported portfolio CSV to ${filePath}`);
+  }
+
+  async copyActiveProjectMermaidGantt(projectId?: string): Promise<void> {
+    const project = projectId
+      ? this.projectService.getProjectById(projectId)
+      : this.projectService.getProjects()[0] ?? null;
+    if (!project) {
+      new Notice("No project available to export as Mermaid Gantt.");
+      return;
+    }
+    const mermaid = exportGanttToMermaid(
+      project,
+      this.taskService.getTasksByProject(project.id),
+      this.milestoneService.getMilestonesByProject(project.id),
+    );
+    try {
+      await navigator.clipboard.writeText(mermaid);
+      new Notice(`Copied Mermaid Gantt for "${project.name}" to clipboard.`);
+    } catch {
+      new Notice("Could not write to clipboard.");
+    }
   }
 
   openEditProjectModal(project: ProjectRecord): void {
@@ -1014,25 +1273,45 @@ export default class ProjectForgePlugin extends Plugin {
     }
   }
 
+  private scheduleFileReindex(file: TFile, contentOnly: boolean): void {
+    const key = file.path;
+    const existing = this.pendingFileIndexTimers.get(key);
+    if (existing !== undefined) {
+      clearTimeout(existing);
+    }
+    const timer = setTimeout(() => {
+      this.pendingFileIndexTimers.delete(key);
+      if (contentOnly) {
+        void this.projectIndexer.indexFileContent(file);
+      } else {
+        void this.projectIndexer.indexFile(file);
+      }
+    }, 120);
+    this.pendingFileIndexTimers.set(key, timer);
+  }
+
   private registerVaultWatchers(): void {
     this.registerEvent(
       this.app.metadataCache.on("changed", (file) => {
         if (file instanceof TFile && file.extension === "md") {
-          void this.projectIndexer.indexFile(file);
+          this.scheduleFileReindex(file, false);
         }
       }),
     );
 
     this.registerEvent(
       this.app.metadataCache.on("resolved", () => {
-        void this.projectIndexer.rebuildIndex();
+        if (!this.hasHandledInitialMetadataResolve) {
+          this.hasHandledInitialMetadataResolve = true;
+          void this.projectIndexer.rebuildIndex();
+        }
       }),
     );
 
     this.registerEvent(
       this.app.vault.on("modify", (file) => {
         if (file instanceof TFile && file.extension === "md") {
-          void this.projectIndexer.indexFileContent(file);
+          this.scheduleFileReindex(file, true);
         }
       }),
     );
@@ -1040,6 +1319,11 @@ export default class ProjectForgePlugin extends Plugin {
     this.registerEvent(
       this.app.vault.on("rename", (file, oldPath) => {
         if (file instanceof TFile && file.extension === "md") {
+          const oldTimer = this.pendingFileIndexTimers.get(oldPath);
+          if (oldTimer !== undefined) {
+            clearTimeout(oldTimer);
+            this.pendingFileIndexTimers.delete(oldPath);
+          }
           void this.projectIndexer.handleRename(file, oldPath);
         }
       }),
@@ -1048,6 +1332,11 @@ export default class ProjectForgePlugin extends Plugin {
     this.registerEvent(
       this.app.vault.on("delete", (file) => {
         if (file instanceof TFile && file.extension === "md") {
+          const timer = this.pendingFileIndexTimers.get(file.path);
+          if (timer !== undefined) {
+            clearTimeout(timer);
+            this.pendingFileIndexTimers.delete(file.path);
+          }
           this.projectIndexer.removePath(file.path);
         }
       }),
