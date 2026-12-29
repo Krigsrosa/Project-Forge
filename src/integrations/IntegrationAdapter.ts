@@ -18,8 +18,9 @@ export interface IntegrationConfigField {
 
 export interface IntegrationHttpRequest {
   url: string;
-  method?: "GET" | "POST";
+  method?: "GET" | "POST" | "OPTIONS";
   headers?: Record<string, string>;
+  body?: string;
 }
 
 export interface IntegrationHttpResponse {
@@ -104,6 +105,7 @@ export const obsidianHttpClient: IntegrationHttpClient = async (req) => {
     url: req.url,
     method: req.method ?? "GET",
     headers: req.headers,
+    body: req.body,
     throw: false,
   });
   let parsedJson: unknown;

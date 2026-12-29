@@ -835,7 +835,11 @@ export type ExternalProviderId =
   | "google-drive"
   | "sharepoint"
   | "planner"
-  | "teams";
+  | "teams"
+  | "jira"
+  | "linear"
+  | "trello"
+  | "caldav";
 
 export const EXTERNAL_PROVIDER_IDS: readonly ExternalProviderId[] = [
   "generic",
@@ -845,6 +849,10 @@ export const EXTERNAL_PROVIDER_IDS: readonly ExternalProviderId[] = [
   "sharepoint",
   "planner",
   "teams",
+  "jira",
+  "linear",
+  "trello",
+  "caldav",
 ];
 
 export interface ExternalLinkRecord {

@@ -3,6 +3,11 @@ import { KnowledgeAutomationService } from "./automation/KnowledgeAutomationServ
 import { AdvancedPmService } from "./core/AdvancedPmService";
 import { serializeProjectCanvas } from "./core/CanvasExporter";
 import { EventBus } from "./core/EventBus";
+import {
+  exportGanttToMermaid,
+  exportProjectsToCsv,
+  exportToIcs,
+} from "./core/ExportEngine";
 import { generateObsidianBaseYaml } from "./core/ObsidianInterop";
 import { KnowledgeService } from "./core/KnowledgeService";
 import { MilestoneService } from "./core/MilestoneService";
@@ -11,6 +16,7 @@ import { ProjectService } from "./core/ProjectService";
 import { TaskService } from "./core/TaskService";
 import { formatTimerClock, TimerService } from "./core/TimerService";
 import { createBuiltInIntegrationAdapters } from "./integrations/adapters";
+import { createExtendedIntegrationAdapters } from "./integrations/ExtendedAdapters";
 import { CredentialStore } from "./integrations/CredentialStore";
 import { ExternalLinkService } from "./integrations/ExternalLinkService";
 import { IntegrationRegistry } from "./integrations/IntegrationAdapter";
@@ -74,6 +80,7 @@ import { MilestoneModal } from "./views/MilestoneModal";
 import { registerProjectForgeCodeBlock } from "./views/CodeBlockRenderer";
 import { MyDayView, PROJECT_MY_DAY_VIEW_TYPE } from "./views/MyDayView";
 import { QuickCaptureModal } from "./views/QuickCaptureModal";
+import { VaultDoctorModal } from "./views/VaultDoctorModal";
 import { MoveRelatedNotesModal } from "./views/MoveRelatedNotesModal";
 import {
   PortfolioView,
@@ -173,7 +180,10 @@ export default class ProjectForgePlugin extends Plugin {
       () => this.settings,
       this.credentialStore,
     );
-    for (const adapter of createBuiltInIntegrationAdapters()) {
+    for (const adapter of [
+      ...createBuiltInIntegrationAdapters(),
+      ...createExtendedIntegrationAdapters(),
+    ]) {
       this.integrationRegistry.register(adapter);
     }
     this.knowledgeAutomationService = new KnowledgeAutomationService(
@@ -515,6 +525,38 @@ export default class ProjectForgePlugin extends Plugin {
     });
 
     this.addCommand({
+      id: "run-vault-doctor",
+      name: "Run Project Doctor (Vault Audit)",
+      callback: () => {
+        new VaultDoctorModal(this.app, this).open();
+      },
+    });
+
+    this.addCommand({
+      id: "export-portfolio-ics",
+      name: "Export tasks & milestones to iCalendar (.ics)",
+      callback: () => {
+        void this.exportPortfolioIcs();
+      },
+    });
+
+    this.addCommand({
+      id: "export-portfolio-csv",
+      name: "Export portfolio projects to CSV (.csv)",
+      callback: () => {
+        void this.exportPortfolioCsv();
+      },
+    });
+
+    this.addCommand({
+      id: "copy-mermaid-gantt",
+      name: "Copy project Gantt as Mermaid diagram",
+      callback: () => {
+        void this.copyActiveProjectMermaidGantt();
+      },
+    });
+
+    this.addCommand({
       id: "stop-active-timer",
       name: "Stop active task timer and log hours",
       callback: () => {
@@ -657,6 +699,66 @@ export default class ProjectForgePlugin extends Plugin {
       await this.app.vault.create(filePath, yaml);
     }
     new Notice(`Generated Obsidian Base at ${filePath}`);
+  }
+
+  async exportPortfolioIcs(): Promise<void> {
+    const projects = this.projectService.getProjects();
+    const byId = new Map(projects.map((p) => [p.id, p]));
+    const tasks = projects.flatMap((p) =>
+      this.taskService.getTasksByProject(p.id),
+    );
+    const milestones = projects.flatMap((p) =>
+      this.milestoneService.getMilestonesByProject(p.id),
+    );
+    const ics = exportToIcs("Project Forge", byId, tasks, milestones);
+    const folder = this.settings.defaultProjectFolder;
+    const filePath = folder
+      ? `${folder}/Project Forge.ics`
+      : "Project Forge.ics";
+    const existing = this.app.vault.getAbstractFileByPath(filePath);
+    if (existing instanceof TFile) {
+      await this.app.vault.modify(existing, ics);
+    } else {
+      await this.app.vault.create(filePath, ics);
+    }
+    new Notice(`Exported iCalendar file to ${filePath}`);
+  }
+
+  async exportPortfolioCsv(): Promise<void> {
+    const projects = this.projectService.getProjects();
+    const csv = exportProjectsToCsv(projects);
+    const folder = this.settings.defaultProjectFolder;
+    const filePath = folder
+      ? `${folder}/Project Forge Portfolio.csv`
+      : "Project Forge Portfolio.csv";
+    const existing = this.app.vault.getAbstractFileByPath(filePath);
+    if (existing instanceof TFile) {
+      await this.app.vault.modify(existing, csv);
+    } else {
+      await this.app.vault.create(filePath, csv);
+    }
+    new Notice(`Exported portfolio CSV to ${filePath}`);
+  }
+
+  async copyActiveProjectMermaidGantt(projectId?: string): Promise<void> {
+    const project = projectId
+      ? this.projectService.getProjectById(projectId)
+      : this.projectService.getProjects()[0] ?? null;
+    if (!project) {
+      new Notice("No project available to export as Mermaid Gantt.");
+      return;
+    }
+    const mermaid = exportGanttToMermaid(
+      project,
+      this.taskService.getTasksByProject(project.id),
+      this.milestoneService.getMilestonesByProject(project.id),
+    );
+    try {
+      await navigator.clipboard.writeText(mermaid);
+      new Notice(`Copied Mermaid Gantt for "${project.name}" to clipboard.`);
+    } catch {
+      new Notice("Could not write to clipboard.");
+    }
   }
 
   openEditProjectModal(project: ProjectRecord): void {

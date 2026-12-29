@@ -47,6 +47,10 @@ const PROVIDER_LABELS: Record<ExternalProviderId, string> = {
   sharepoint: "SharePoint",
   planner: "Planner",
   teams: "Teams",
+  jira: "Jira",
+  linear: "Linear",
+  trello: "Trello",
+  caldav: "CalDAV",
 };
 
 const PERMISSION_LABELS: Record<IntegrationPermission, string> = {
