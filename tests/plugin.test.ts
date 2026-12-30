@@ -172,6 +172,7 @@ describe("ProjectForgePlugin lifecycle (Phases 0–8)", () => {
       "export-portfolio-csv",
       "copy-mermaid-gantt",
       "stop-active-timer",
+      "add-gallery-item",
       "open-project-forge",
       "rebuild-project-index",
     ]);

@@ -275,6 +275,10 @@ export class Vault {
     return [...this.files.values()].map((entry) => entry.file);
   }
 
+  getResourcePath(file: TFile): string {
+    return `app://local/${file.path}`;
+  }
+
   async create(path: string, data: string): Promise<TFile> {
     const normalized = normalizePath(path);
     const file = new TFile(normalized);

@@ -62,6 +62,10 @@ End-to-end redesign of the B2B customer portal to reduce support tickets by 30% 
 - [[Projects/Customer Portal Redesign/meetings/2026-12-15 - UX Design Review]] (meeting)
 - [[Projects/Customer Portal Redesign/analysis/Checkout Funnel Analysis]] (analysis)
 
+## Gallery
+
+- ![[Projects/Customer Portal Redesign/references/Portal Mobile Wireframe.svg]] [id:: pfg-cp020001] [kind:: image] [caption:: Mobile Order Tracking Wireframe]
+
 ## External Links
 
 - [Portal Frontend Repo](https://github.com/example/customer-portal) [id:: pfl-cp020001] [kind:: project-ref] [provider:: github] [ref:: example/customer-portal]

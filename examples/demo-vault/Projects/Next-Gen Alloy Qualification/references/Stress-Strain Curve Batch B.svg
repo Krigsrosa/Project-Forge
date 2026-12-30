@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+  <rect width="640" height="360" rx="12" fill="#13111C" />
+  <text x="32" y="40" fill="#F8FAFC" font-family="sans-serif" font-size="18" font-weight="700">ASTM E8 Stress–Strain Curve (Batch A vs Batch B)</text>
+  <path d="M 64 290 L 64 76 M 64 290 L 590 290" stroke="#475569" stroke-width="2" fill="none" />
+  <path d="M 64 290 Q 150 140 280 128 T 540 165" stroke="#A78BFA" stroke-width="3" fill="none" />
+  <path d="M 64 290 Q 160 110 310 96 T 570 130" stroke="#F97316" stroke-width="3.5" fill="none" />
+  <text x="410" y="92" fill="#F97316" font-family="sans-serif" font-size="13" font-weight="600">Batch B (Yield 445 MPa)</text>
+  <text x="410" y="192" fill="#A78BFA" font-family="sans-serif" font-size="13">Batch A (Yield 412 MPa)</text>
+  <text x="320" y="330" text-anchor="middle" fill="#94A3B8" font-family="sans-serif" font-size="12">Strain (%)</text>
+</svg>

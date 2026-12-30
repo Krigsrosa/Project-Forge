@@ -4,6 +4,7 @@ import type {
   ChangeLogEntry,
   DecisionRecord,
   ExternalLinkRecord,
+  GalleryRecord,
   IssueRecord,
   LabTestRecord,
   MilestoneRecord,
@@ -20,6 +21,7 @@ import {
   parseRisksFromMarkdown,
 } from "./AdvancedPmParser";
 import type { EventBus } from "./EventBus";
+import { parseGalleryFromMarkdown } from "./GalleryParser";
 import {
   parseDecisionsFromMarkdown,
   parseLabTestsFromMarkdown,
@@ -56,6 +58,7 @@ export class ProjectIndexer {
   private readonly issuesByProjectId = new Map<string, IssueRecord[]>();
   private readonly changeLogByProjectId = new Map<string, ChangeLogEntry[]>();
   private readonly linksByProjectId = new Map<string, ExternalLinkRecord[]>();
+  private readonly galleryByProjectId = new Map<string, GalleryRecord[]>();
   private readonly duplicateProjectIds = new Map<string, string[]>();
   private readonly noteTasksByPath = new Map<string, TaskRecord>();
   private rebuildGeneration = 0;
@@ -90,6 +93,7 @@ export class ProjectIndexer {
     const nextIssuesByProjectId = new Map<string, IssueRecord[]>();
     const nextChangeLogByProjectId = new Map<string, ChangeLogEntry[]>();
     const nextLinksByProjectId = new Map<string, ExternalLinkRecord[]>();
+    const nextGalleryByProjectId = new Map<string, GalleryRecord[]>();
     const nextDuplicateIds = new Map<string, string[]>();
     const nextNoteTasksByPath = new Map<string, TaskRecord>();
     const settings = this.getSettings();
@@ -129,6 +133,7 @@ export class ProjectIndexer {
         issues,
         changeLog,
         externalLinks,
+        gallery,
       } = parsed;
 
       nextFrontmatterByPath.set(normalizedPath, frontmatter);
@@ -151,6 +156,7 @@ export class ProjectIndexer {
         nextIssuesByProjectId.set(record.id, issues);
         nextChangeLogByProjectId.set(record.id, changeLog);
         nextLinksByProjectId.set(record.id, externalLinks);
+        nextGalleryByProjectId.set(record.id, gallery);
       }
     }
 
@@ -186,6 +192,9 @@ export class ProjectIndexer {
       this.changeLogByProjectId.set(k, v);
     this.linksByProjectId.clear();
     for (const [k, v] of nextLinksByProjectId) this.linksByProjectId.set(k, v);
+    this.galleryByProjectId.clear();
+    for (const [k, v] of nextGalleryByProjectId)
+      this.galleryByProjectId.set(k, v);
     this.duplicateProjectIds.clear();
     for (const [k, v] of nextDuplicateIds) this.duplicateProjectIds.set(k, v);
     this.noteTasksByPath.clear();
@@ -284,6 +293,7 @@ export class ProjectIndexer {
       this.issuesByProjectId.delete(existing.id);
       this.changeLogByProjectId.delete(existing.id);
       this.linksByProjectId.delete(existing.id);
+      this.galleryByProjectId.delete(existing.id);
     }
     this.removePathFromDuplicates(existing.id, normalizedPath);
 
@@ -445,6 +455,10 @@ export class ProjectIndexer {
     return all;
   }
 
+  getGalleryByProjectId(projectId: string): GalleryRecord[] {
+    return [...(this.galleryByProjectId.get(projectId) ?? [])];
+  }
+
   hasId(projectId: string): boolean {
     return this.pathById.has(projectId);
   }
@@ -512,6 +526,7 @@ export class ProjectIndexer {
     issues: IssueRecord[];
     changeLog: ChangeLogEntry[];
     externalLinks: ExternalLinkRecord[];
+    gallery: GalleryRecord[];
   } | null> {
     const settings = this.getSettings();
     const normalizedPath = normalizeFolderPath(file.path);
@@ -571,6 +586,7 @@ export class ProjectIndexer {
       quickRecord.id,
       content,
     );
+    const gallery = parseGalleryFromMarkdown(quickRecord.id, content);
 
     const activeTasks = tasks.filter((t) => t.status !== "cancelled");
     const completedTasks = activeTasks.filter(
@@ -628,6 +644,7 @@ export class ProjectIndexer {
       issues,
       changeLog,
       externalLinks,
+      gallery,
     };
   }
 
@@ -650,6 +667,7 @@ export class ProjectIndexer {
         this.issuesByProjectId.delete(previous.id);
         this.changeLogByProjectId.delete(previous.id);
         this.linksByProjectId.delete(previous.id);
+        this.galleryByProjectId.delete(previous.id);
       }
       this.removePathFromDuplicates(previous.id, normalizedPath);
     }
@@ -687,6 +705,7 @@ export class ProjectIndexer {
       this.issuesByProjectId.set(parsed.record.id, parsed.issues);
       this.changeLogByProjectId.set(parsed.record.id, parsed.changeLog);
       this.linksByProjectId.set(parsed.record.id, parsed.externalLinks);
+      this.galleryByProjectId.set(parsed.record.id, parsed.gallery);
     }
     return parsed.record;
   }

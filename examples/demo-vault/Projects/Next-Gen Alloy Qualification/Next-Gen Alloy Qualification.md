@@ -44,13 +44,13 @@ tags:
 
 ## Decisions
 
-- Select Batch B micro-alloying variant for corrosion resistance [id:: pfd-al010001] [date:: 2026-12-10] [context:: Batch B reduced intergranular corrosion by 35% in preliminary screening without sacrificing ductility.] [tasks:: pft-al010001] [[Projects/Next-Gen Alloy Qualification/meetings/2026-12-10 - Alloy Chemistry Kickoff]]
+- Select Batch B micro-alloying variant for corrosion resistance [id:: pfd-al010001] [date:: 2026-12-10] [context:: Batch B reduced intergranular corrosion by 35% in preliminary screening without sacrificing ductility.] [tasks:: pft-al010001] [attachments:: Projects/Next-Gen Alloy Qualification/references/Stress-Strain Curve Batch B.svg] [[Projects/Next-Gen Alloy Qualification/meetings/2026-12-10 - Alloy Chemistry Kickoff]]
 - Adopt ASTM E8 sub-size specimen geometry for coil comparison [id:: pfd-al010002] [date:: 2026-12-16] [context:: Ensures direct comparability between pilot lab coupons and industrial rolled strips.] [tasks:: pft-al010003, pft-al010004] [[Projects/Next-Gen Alloy Qualification/analysis/Tensile & Corrosion Simulation]]
 
 ## Lab Tests
 
 - [x] LAB-2026-101 — Optical Emission Spectrometry (OES) Batch A & B [id:: pflt-al010001] [code:: LAB-2026-101] [status:: completed] [start:: 2026-12-05] [expected_end:: 2026-12-08] [actual_end:: 2026-12-07] [report_note:: Projects/Next-Gen Alloy Qualification/analysis/Tensile & Corrosion Simulation] [notes:: Composition within +/- 0.02% of target spec.]
-- [ ] LAB-2026-102 — ASTM E8 Tensile & Yield Strength Evaluation [id:: pflt-al010002] [code:: LAB-2026-102] [status:: in-progress] [start:: 2026-12-19] [expected_end:: 2027-01-12] [report_note:: Projects/Next-Gen Alloy Qualification/analysis/Tensile & Corrosion Simulation] [notes:: 12 of 18 coupons tested; yield strength tracking above 420 MPa.]
+- [ ] LAB-2026-102 — ASTM E8 Tensile & Yield Strength Evaluation [id:: pflt-al010002] [code:: LAB-2026-102] [status:: in-progress] [start:: 2026-12-19] [expected_end:: 2027-01-12] [report_note:: Projects/Next-Gen Alloy Qualification/analysis/Tensile & Corrosion Simulation] [attachments:: Projects/Next-Gen Alloy Qualification/references/Stress-Strain Curve Batch B.svg, Projects/Next-Gen Alloy Qualification/references/ASTM E8 Reference Standards.md] [notes:: 12 of 18 coupons tested; yield strength tracking above 420 MPa.]
 - [ ] LAB-2026-103 — Salt-Spray Corrosion Chamber (500h) [id:: pflt-al010003] [code:: LAB-2026-103] [status:: in-progress] [start:: 2026-12-20] [expected_end:: 2027-01-25] [notes:: Chamber #3, intermediate inspection at 250h scheduled.]
 - [ ] LAB-2026-104 — SEM Fracture Surface Characterization [id:: pflt-al010004] [code:: LAB-2026-104] [status:: planned] [start:: 2027-01-15] [expected_end:: 2027-01-30] [notes:: Depends on completion of LAB-2026-102 tensile coupons.]
 
@@ -72,6 +72,11 @@ tags:
 - [[Projects/Next-Gen Alloy Qualification/meetings/2026-12-10 - Alloy Chemistry Kickoff]] (meeting)
 - [[Projects/Next-Gen Alloy Qualification/analysis/Tensile & Corrosion Simulation]] (analysis)
 - [[Projects/Next-Gen Alloy Qualification/references/ASTM E8 Reference Standards]] (research)
+
+## Gallery
+
+- ![[Projects/Next-Gen Alloy Qualification/references/Stress-Strain Curve Batch B.svg]] [id:: pfg-al010001] [kind:: image] [caption:: ASTM E8 Stress-Strain Curve (Batch A vs Batch B)]
+- [[Projects/Next-Gen Alloy Qualification/references/ASTM E8 Reference Standards.md]] [id:: pfg-al010002] [kind:: document] [caption:: ASTM E8 Reference Standards]
 
 ## External Links
 

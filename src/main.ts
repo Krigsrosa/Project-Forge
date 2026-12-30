@@ -54,6 +54,7 @@ import { CalendarView, PROJECT_CALENDAR_VIEW_TYPE } from "./views/CalendarView";
 import { ChangeLogModal } from "./views/ChangeLogModal";
 import { DecisionModal } from "./views/DecisionModal";
 import { ExternalLinkModal } from "./views/ExternalLinkModal";
+import { GalleryModal } from "./views/GalleryModal";
 import { GanttView, PROJECT_GANTT_VIEW_TYPE } from "./views/GanttView";
 import {
   IntegrationsView,
@@ -565,6 +566,14 @@ export default class ProjectForgePlugin extends Plugin {
     });
 
     this.addCommand({
+      id: "add-gallery-item",
+      name: "Add figure or document to project gallery",
+      callback: () => {
+        this.openAddGalleryItemModal();
+      },
+    });
+
+    this.addCommand({
       id: "open-project-forge",
       name: "Open Project Forge overview",
       callback: () => {
@@ -627,6 +636,10 @@ export default class ProjectForgePlugin extends Plugin {
 
   openQuickCaptureModal(): void {
     new QuickCaptureModal(this.app, this).open();
+  }
+
+  openAddGalleryItemModal(projectId?: string, onSaved?: () => void): void {
+    new GalleryModal(this.app, this, { projectId, onSaved }).open();
   }
 
   async toggleTaskTimer(task: TaskRecord, usePomodoro = false): Promise<void> {

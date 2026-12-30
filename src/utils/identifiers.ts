@@ -2,12 +2,21 @@
  * Prefixes for stable, path-independent Project Forge entity identifiers.
  */
 export type ForgeEntityPrefix =
-  "pf" | "pft" | "pfm" | "pfr" | "pfd" | "pfi" | "pfc" | "pfl" | "pflt";
+  | "pf"
+  | "pft"
+  | "pfm"
+  | "pfr"
+  | "pfd"
+  | "pfi"
+  | "pfc"
+  | "pfl"
+  | "pflt"
+  | "pfg";
 
 const ID_ALPHABET = "0123456789abcdefghijklmnopqrstuvwxyz";
 const DEFAULT_RANDOM_LENGTH = 8;
 const FORGE_ID_PATTERN =
-  /^(pf|pft|pfm|pfr|pfd|pfi|pfc|pfl|pflt)-[a-z0-9]{4,32}$/;
+  /^(pf|pft|pfm|pfr|pfd|pfi|pfc|pfl|pflt|pfg)-[a-z0-9]{4,32}$/;
 
 /**
  * Generates cryptographically strong random bytes using Web Crypto when
@@ -81,6 +90,10 @@ export function generateExternalLinkId(): string {
 
 export function generateLabTestId(): string {
   return generateForgeId("pflt");
+}
+
+export function generateGalleryItemId(): string {
+  return generateForgeId("pfg");
 }
 
 /**

@@ -2,17 +2,23 @@ import {
   ItemView,
   Notice,
   setIcon,
+  TFile,
   type ViewStateResult,
   type WorkspaceLeaf,
 } from "obsidian";
 import { isTaskOverdue } from "../core/TaskMilestoneParser";
 import type ProjectForgePlugin from "../main";
-import { safeExternalHref } from "./ViewHelpers";
+import { confirmAction } from "./ConfirmModal";
+import { GalleryLightboxModal } from "./GalleryLightboxModal";
+import { runSafeAsync, safeExternalHref } from "./ViewHelpers";
 import type {
+  GalleryItemKind,
+  GallerySourceKind,
   MilestoneRecord,
   ProjectProgressSummary,
   ProjectRecord,
   TaskRecord,
+  UnifiedGalleryItem,
 } from "../models/types";
 
 export const PROJECT_DASHBOARD_VIEW_TYPE = "project-forge-dashboard";
@@ -30,6 +36,8 @@ export interface ProjectDashboardState extends Record<string, unknown> {
 export class ProjectDashboardView extends ItemView {
   private readonly plugin: ProjectForgePlugin;
   private selectedProjectId: string | null = null;
+  private galleryKindFilter: "all" | GalleryItemKind = "all";
+  private gallerySourceFilter: "all" | GallerySourceKind = "all";
   private unsubscribeEvents: Array<() => void> = [];
 
   constructor(leaf: WorkspaceLeaf, plugin: ProjectForgePlugin) {
@@ -148,6 +156,7 @@ export class ProjectDashboardView extends ItemView {
     this.renderDescriptionCard(container, project);
     this.renderMetadataCard(container, project);
     this.renderRelatedNotesCard(container, project);
+    this.renderGalleryCard(container, project);
     this.renderExternalLinksCard(container, project);
     this.renderCustomPropertiesCard(container, project);
   }
@@ -791,6 +800,243 @@ export class ProjectDashboardView extends ItemView {
       });
       btn.addEventListener("click", () => {
         void this.plugin.projectService.openProjectNote(notePath);
+      });
+    }
+  }
+
+  private renderGalleryCard(
+    container: HTMLElement,
+    project: ProjectRecord,
+  ): void {
+    const allItems = this.plugin.knowledgeService.getUnifiedGallery(project.id);
+    const filtered = allItems.filter((item) => {
+      if (
+        this.galleryKindFilter !== "all" &&
+        item.kind !== this.galleryKindFilter
+      ) {
+        return false;
+      }
+      if (
+        this.gallerySourceFilter !== "all" &&
+        !item.sources.some((s) => s.kind === this.gallerySourceFilter)
+      ) {
+        return false;
+      }
+      return true;
+    });
+
+    const card = container.createDiv({
+      cls: "project-forge-card project-forge-gallery-card",
+    });
+
+    const headerRow = card.createDiv({ cls: "project-forge-section-header" });
+    headerRow.createEl("h3", {
+      text: `Gallery (${allItems.length})`,
+      cls: "project-forge-section-title",
+    });
+
+    const headerActions = headerRow.createDiv({
+      cls: "project-forge-inline-row",
+    });
+    const addBtn = headerActions.createEl("button", {
+      text: "+ Add figure / document",
+      cls: "mod-cta",
+      attr: { type: "button" },
+    });
+    addBtn.addEventListener("click", () => {
+      this.plugin.openAddGalleryItemModal(project.id, () => this.render());
+    });
+
+    if (allItems.length > 0) {
+      const filterBar = card.createDiv({
+        cls: "project-forge-gallery-filters",
+      });
+
+      const kindSelect = filterBar.createEl("select", {
+        cls: "dropdown",
+        attr: { "aria-label": "Filter gallery by file type" },
+      });
+      kindSelect.createEl("option", { value: "all", text: "All types" });
+      kindSelect.createEl("option", { value: "image", text: "Figures" });
+      kindSelect.createEl("option", { value: "document", text: "Documents" });
+      kindSelect.value = this.galleryKindFilter;
+      kindSelect.addEventListener("change", () => {
+        this.galleryKindFilter = kindSelect.value as "all" | GalleryItemKind;
+        this.render();
+      });
+
+      const sourceSelect = filterBar.createEl("select", {
+        cls: "dropdown",
+        attr: { "aria-label": "Filter gallery by source" },
+      });
+      sourceSelect.createEl("option", { value: "all", text: "All sources" });
+      sourceSelect.createEl("option", { value: "gallery", text: "Gallery" });
+      sourceSelect.createEl("option", {
+        value: "decision",
+        text: "Decisions",
+      });
+      sourceSelect.createEl("option", { value: "lab", text: "Lab Tests" });
+      sourceSelect.value = this.gallerySourceFilter;
+      sourceSelect.addEventListener("change", () => {
+        this.gallerySourceFilter = sourceSelect.value as
+          | "all"
+          | GallerySourceKind;
+        this.render();
+      });
+    }
+
+    if (allItems.length === 0) {
+      card.createEl("p", {
+        text: "No figures or documents yet. Link or upload images and documents here — attachments from Decisions and Lab Tests also appear automatically.",
+        cls: "project-forge-hint",
+      });
+      return;
+    }
+
+    if (filtered.length === 0) {
+      card.createEl("p", {
+        text: "No gallery items match the active filters.",
+        cls: "project-forge-hint",
+      });
+      return;
+    }
+
+    const grid = card.createDiv({ cls: "project-forge-gallery-grid" });
+    for (const item of filtered) {
+      this.renderGalleryTile(grid, project, item);
+    }
+  }
+
+  private renderGalleryTile(
+    grid: HTMLElement,
+    project: ProjectRecord,
+    item: UnifiedGalleryItem,
+  ): void {
+    const tile = grid.createDiv({ cls: "project-forge-gallery-tile" });
+    const vaultFile = this.app.vault.getAbstractFileByPath(item.filePath);
+
+    const preview = tile.createDiv({
+      cls: `project-forge-gallery-preview is-${item.kind}`,
+      attr: {
+        role: "button",
+        tabindex: "0",
+        title:
+          item.kind === "image"
+            ? `Preview ${item.fileName}`
+            : `Open ${item.fileName}`,
+      },
+    });
+
+    if (item.kind === "image" && vaultFile instanceof TFile) {
+      const src = this.app.vault.getResourcePath(vaultFile);
+      preview.createEl("img", {
+        cls: "project-forge-gallery-thumb",
+        attr: {
+          src,
+          alt: item.caption || item.fileName,
+          loading: "lazy",
+        },
+      });
+    } else {
+      const iconWrap = preview.createDiv({
+        cls: "project-forge-gallery-doc-icon",
+      });
+      setIcon(iconWrap, item.kind === "image" ? "image" : "file-text");
+      preview.createSpan({
+        text: item.extensionLabel,
+        cls: "project-forge-gallery-ext-badge",
+      });
+    }
+
+    const openPreview = () => {
+      if (item.kind === "image") {
+        new GalleryLightboxModal(this.app, this.plugin, project.id, item).open();
+      } else {
+        void this.plugin.knowledgeService.openNote(
+          item.filePath,
+          project.id,
+          true,
+        );
+      }
+    };
+
+    preview.addEventListener("click", openPreview);
+    preview.addEventListener("keydown", (evt) => {
+      if (evt.key === "Enter" || evt.key === " ") {
+        evt.preventDefault();
+        openPreview();
+      }
+    });
+
+    const body = tile.createDiv({ cls: "project-forge-gallery-tile-body" });
+    const titleBtn = body.createEl("button", {
+      text: item.caption || item.fileName,
+      cls: "project-forge-link-btn project-forge-gallery-tile-title",
+      attr: { type: "button", title: item.filePath },
+    });
+    titleBtn.addEventListener("click", () => {
+      void this.plugin.knowledgeService.openNote(
+        item.filePath,
+        project.id,
+        true,
+      );
+    });
+
+    if (item.caption && item.caption !== item.fileName) {
+      body.createDiv({
+        text: item.fileName,
+        cls: "project-forge-gallery-tile-sub",
+      });
+    }
+
+    const footer = body.createDiv({ cls: "project-forge-gallery-tile-footer" });
+    const badges = footer.createDiv({ cls: "project-forge-badge-group" });
+    for (const src of item.sources) {
+      const badge = badges.createSpan({
+        text: src.label,
+        cls: `project-forge-badge project-forge-gallery-source-${src.kind}`,
+        attr: { title: src.label },
+      });
+      if (src.kind === "decision") {
+        badge.addClass("is-clickable");
+        badge.addEventListener("click", () => {
+          void this.plugin.openKnowledgeView(project.id, "decisions");
+        });
+      } else if (src.kind === "lab") {
+        badge.addClass("is-clickable");
+        badge.addEventListener("click", () => {
+          void this.plugin.openKnowledgeView(project.id, "lab-tests");
+        });
+      }
+    }
+
+    if (item.galleryId) {
+      const galleryId = item.galleryId;
+      const removeBtn = footer.createEl("button", {
+        text: "×",
+        cls: "project-forge-chip-remove",
+        attr: {
+          type: "button",
+          title: "Remove from gallery",
+          "aria-label": `Remove ${item.fileName} from gallery`,
+        },
+      });
+      removeBtn.addEventListener("click", () => {
+        runSafeAsync(async () => {
+          const ok = await confirmAction(this.app, {
+            title: "Remove from gallery?",
+            message: `Unlink "${item.fileName}" from ## Gallery? The file in your vault will not be deleted.`,
+            confirmLabel: "Remove",
+            danger: true,
+          });
+          if (!ok) return;
+          await this.plugin.knowledgeService.removeGalleryItem(
+            project.id,
+            galleryId,
+          );
+          new Notice(`Removed "${item.fileName}" from gallery.`);
+          this.render();
+        }, "Failed to remove gallery item.");
       });
     }
   }

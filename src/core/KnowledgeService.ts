@@ -1,8 +1,10 @@
 import type { TFile } from "obsidian";
 import type {
   CreateDecisionInput,
+  CreateGalleryItemInput,
   CreateLabTestInput,
   DecisionRecord,
+  GalleryRecord,
   KnowledgeCategory,
   KnowledgeTimelineEvent,
   KnowledgeTimelineEventKind,
@@ -11,6 +13,7 @@ import type {
   ProjectForgeSettings,
   RelatedNoteRecord,
   RelatedNoteSource,
+  UnifiedGalleryItem,
   UpdateDecisionInput,
   UpdateLabTestInput,
 } from "../models/types";
@@ -23,10 +26,18 @@ import {
 } from "../utils/dates";
 import {
   generateDecisionId,
+  generateGalleryItemId,
   generateLabTestId,
   isValidForgeId,
 } from "../utils/identifiers";
 import { normalizeFolderPath, parseOptionList } from "../utils/validation";
+import {
+  buildUnifiedProjectGallery,
+  cleanGalleryPath,
+  deleteGalleryItemFromMarkdown,
+  detectGalleryItemKind,
+  upsertGalleryItemInMarkdown,
+} from "./GalleryParser";
 import { normalizeNotePathList } from "./MarkdownSectionUtils";
 import {
   appendRelatedNoteToMarkdown,
@@ -870,6 +881,94 @@ export class KnowledgeService {
     );
   }
 
+  getGalleryItems(projectId: string): GalleryRecord[] {
+    return this.indexer.getGalleryByProjectId(projectId);
+  }
+
+  /**
+   * Returns deduplicated gallery items combining explicit `## Gallery` links,
+   * Decision attachments, and Lab Test attachments.
+   */
+  getUnifiedGallery(projectId: string): UnifiedGalleryItem[] {
+    const galleryItems = this.indexer.getGalleryByProjectId(projectId);
+    const decisions = this.indexer.getDecisionsByProjectId(projectId);
+    const labTests = this.indexer.getLabTestsByProjectId(projectId);
+    return buildUnifiedProjectGallery(galleryItems, decisions, labTests);
+  }
+
+  async addGalleryItem(
+    projectId: string,
+    input: CreateGalleryItemInput,
+  ): Promise<GalleryRecord> {
+    const { project, file } = this.requireProjectFile(projectId);
+    const cleanedPath = cleanGalleryPath(input.filePath);
+    if (!cleanedPath) {
+      throw new Error("A file path is required for a gallery item.");
+    }
+
+    const existing = this.indexer.getGalleryByProjectId(project.id);
+    const duplicate = existing.find(
+      (item) => item.filePath.toLowerCase() === cleanedPath.toLowerCase(),
+    );
+    if (duplicate) {
+      return duplicate;
+    }
+
+    const id = this.generateUniqueGalleryId(existing);
+    const kind = input.kind ?? detectGalleryItemKind(cleanedPath);
+    const nextItem: Omit<GalleryRecord, "lineIndex" | "hasExplicitId"> = {
+      id,
+      projectId: project.id,
+      filePath: cleanedPath,
+      kind,
+      caption: input.caption?.trim() ?? "",
+    };
+
+    const updated = await this.mdRepo.processMarkdown(file, (content) =>
+      upsertGalleryItemInMarkdown(content, nextItem),
+    );
+    await this.indexer.indexFileContent(file, updated);
+
+    const indexed = this.indexer
+      .getGalleryByProjectId(project.id)
+      .find((item) => item.id === id);
+    if (!indexed) {
+      throw new Error(
+        "Gallery item was written to Markdown but could not be indexed.",
+      );
+    }
+    return indexed;
+  }
+
+  async removeGalleryItem(
+    projectId: string,
+    galleryId: string,
+  ): Promise<boolean> {
+    const { project, file } = this.requireProjectFile(projectId);
+    const existing = this.indexer
+      .getGalleryByProjectId(project.id)
+      .find((item) => item.id === galleryId);
+    if (!existing) {
+      return false;
+    }
+
+    let wasDeleted = false;
+    const updated = await this.mdRepo.processMarkdown(file, (content) => {
+      const result = deleteGalleryItemFromMarkdown(
+        content,
+        existing.id,
+        existing.lineIndex,
+      );
+      wasDeleted = result.deleted;
+      return result.content;
+    });
+
+    if (wasDeleted) {
+      await this.indexer.indexFileContent(file, updated);
+    }
+    return wasDeleted;
+  }
+
   async openNote(
     filePathOrLink: string,
     projectId?: string,
@@ -920,6 +1019,15 @@ export class KnowledgeService {
       if (!used.has(candidate)) return candidate;
     }
     return generateLabTestId();
+  }
+
+  private generateUniqueGalleryId(existing: readonly GalleryRecord[]): string {
+    const used = new Set(existing.map((item) => item.id));
+    for (let attempt = 0; attempt < 20; attempt++) {
+      const candidate = generateGalleryItemId();
+      if (!used.has(candidate)) return candidate;
+    }
+    return generateGalleryItemId();
   }
 }
 

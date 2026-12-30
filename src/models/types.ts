@@ -624,6 +624,49 @@ export interface CreateLabTestInput {
   notes?: string;
 }
 
+export type GalleryItemKind = "image" | "document";
+
+export type GallerySourceKind = "gallery" | "decision" | "lab";
+
+/**
+ * Explicit media/document entry persisted under `## Gallery` in a project note.
+ */
+export interface GalleryRecord {
+  id: string;
+  projectId: string;
+  filePath: string;
+  kind: GalleryItemKind;
+  caption: string;
+  lineIndex: number;
+  hasExplicitId: boolean;
+}
+
+export interface CreateGalleryItemInput {
+  filePath: string;
+  kind?: GalleryItemKind;
+  caption?: string;
+}
+
+export interface GallerySourceRef {
+  kind: GallerySourceKind;
+  label: string;
+  entityId?: string;
+}
+
+/**
+ * Deduplicated gallery entry shown in the Project Dashboard, aggregating
+ * explicit `## Gallery` items, Decision attachments, and Lab Test attachments.
+ */
+export interface UnifiedGalleryItem {
+  filePath: string;
+  fileName: string;
+  extensionLabel: string;
+  kind: GalleryItemKind;
+  caption: string;
+  galleryId: string | null;
+  sources: GallerySourceRef[];
+}
+
 export interface UpdateLabTestInput {
   code?: string;
   title?: string;
